@@ -1,0 +1,45 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="empty">正在加载…</view>
+  <view wx:elif="{{error}}" class="card"><view class="empty">{{error}}</view></view>
+
+  <block wx:else>
+    <view class="card">
+      <view class="card-title">
+        <text>{{record.examTitle}}</text>
+        <text class="tag {{passText === '及格' ? '' : 'red'}}">{{passText}}</text>
+      </view>
+      <view class="row between">
+        <view>
+          <view class="score-big">{{record.score}}</view>
+          <view class="muted small">总分 {{record.totalScore}} 分</view>
+        </view>
+        <view class="muted small" style="text-align:right;line-height:1.9">
+          <view wx:if="{{admin}}">考生：{{record.userName}}</view>
+          <view>答对 {{record.correctCount}} / {{record.totalCount}} 题</view>
+          <view>用时 {{record.costText}} 分钟</view>
+          <view>交卷 {{record.submittedAt}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">标准答案与解析</view>
+      <view class="muted small">绿色为正确选项，红色为你的错误选择。</view>
+    </view>
+
+    <view class="card" wx:for="{{answers}}" wx:key="questionId">
+      <view class="qindex">第 {{index + 1}} 题 · {{item.typeText}} · 得 {{item.score}} / {{item.fullScore}} 分
+        <text class="tag {{item.isCorrect === 1 ? '' : 'red'}}">{{item.isCorrect === 1 ? '正确' : '错误'}}</text>
+      </view>
+      <view class="item-title">{{item.content}}</view>
+      <view style="margin-top:16rpx">
+        <view class="option {{opt.right ? 'right' : (opt.mine ? 'wrong' : '')}}" wx:for="{{item.options}}" wx:for-item="opt" wx:key="label">
+          <view class="letter">{{opt.label}}</view>
+          <view class="text">{{opt.text}}</view>
+        </view>
+      </view>
+      <view class="answer-line">我的答案：{{item.myAnswer}} · 正确答案：{{item.rightAnswer}}</view>
+      <view class="analysis" wx:if="{{item.analysis}}">解析：{{item.analysis}}</view>
+    </view>
+  </block>
+</view>

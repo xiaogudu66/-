@@ -1,0 +1,39 @@
+<view class="page">
+  <view class="hero" bindtap="openProfile">
+    <view class="hero-row">
+      <view class="row">
+        <view class="avatar">{{initial}}</view>
+        <view style="margin-left:20rpx">
+          <view class="hero-title" style="font-size:34rpx">{{user.realName || user.username}}</view>
+          <view class="hero-sub" style="margin-top:6rpx">
+            {{roleText}}<text wx:if="{{phoneText}}"> · {{phoneText}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="hero-link">个人中心</view>
+    </view>
+  </view>
+
+  <view class="stats" wx:if="{{stat}}">
+    <view class="stat">
+      <view class="num">{{stat.avgScore}}</view>
+      <view class="lbl">平均分</view>
+    </view>
+    <view class="stat">
+      <view class="num">{{stat.bestScore}}</view>
+      <view class="lbl">最高分</view>
+    </view>
+    <view class="stat">
+      <view class="num">{{stat.wrongCount}}</view>
+      <view class="lbl">错题数</view>
+    </view>
+  </view>
+
+  <view class="menu-grid">
+    <view class="menu-item {{item.admin ? 'admin' : ''}}" wx:for="{{menus}}" wx:key="key" data-url="{{item.url}}" bindtap="openMenu">
+      <view class="name">{{item.name}}</view>
+      <view class="desc">{{item.desc}}</view>
+    </view>
+  </view>
+
+</view>

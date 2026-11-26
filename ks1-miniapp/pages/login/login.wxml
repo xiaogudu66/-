@@ -1,0 +1,33 @@
+<view class="login-page">
+  <view class="login-hero">
+    <view class="login-logo">考</view>
+    <view class="login-title">考试1号</view>
+    <view class="login-sub">每日练习 · 在线考试 · 错题学习</view>
+  </view>
+
+  <view class="login-card">
+    <view class="login-tip">使用微信手机号一键登录，无需注册</view>
+
+    <button class="btn block" open-type="getPhoneNumber" bindgetphonenumber="onPhoneNumber" loading="{{loading}}">
+      微信手机号登录
+    </button>
+
+    <view class="muted small" style="margin-top:18rpx;line-height:1.8">
+      首次登录会自动创建员工账号；管理员由超级管理员指定，超级管理员由开发者配置手机号决定。
+    </view>
+
+    <block wx:if="{{mock}}">
+      <view class="divider"></view>
+      <view class="field-label">开发模式手机号登录</view>
+      <input class="input" type="number" maxlength="11" placeholder="请输入 11 位手机号" value="{{phone}}" bindinput="onPhoneInput" />
+      <button class="btn ghost block" bindtap="mockLogin" loading="{{loading}}">开发模式登录</button>
+      <view class="footer-tip">
+        当前未配置微信 AppID/Secret，使用开发模式联调。超管手机号见后端 application.yml 中 ks1.wx.super-admin-phone。
+      </view>
+    </block>
+
+    <block wx:elif="{{!appIdConfigured}}">
+      <view class="footer-tip">当前使用测试 AppID，手机号一键登录需在 project.config.json 中换成正式 AppID。</view>
+    </block>
+  </view>
+</view>

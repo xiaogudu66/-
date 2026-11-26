@@ -1,0 +1,70 @@
+<view class="page quiz-page">
+  <view wx:if="{{loading}}" class="empty">正在加载题目…</view>
+
+  <view wx:elif="{{error}}" class="card">
+    <view class="empty">{{error}}</view>
+    <button class="btn gray block" bindtap="back">返回</button>
+  </view>
+
+  <block wx:elif="{{wrongResult}}">
+    <view class="card">
+      <view class="card-title">重练结果</view>
+      <view class="row" style="gap:30rpx">
+        <view>
+          <view class="score-big">{{wrongResult.correct}}</view>
+          <view class="muted small">答对</view>
+        </view>
+        <view>
+          <view class="score-big" style="color:#c0392b">{{wrongResult.wrong}}</view>
+          <view class="muted small">答错</view>
+        </view>
+        <view>
+          <view class="score-big" style="color:#a66a12">{{wrongResult.remainWrong}}</view>
+          <view class="muted small">错题本剩余</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card" wx:for="{{wrongItems}}" wx:key="questionId">
+      <view class="qindex">{{item.quTypeText}}</view>
+      <view class="item-title">{{item.content}}</view>
+      <view style="margin-top:16rpx">
+        <view class="option {{opt.right ? 'right' : ''}}" wx:for="{{item.options}}" wx:for-item="opt" wx:key="label">
+          <view class="letter">{{opt.label}}</view>
+          <view class="text">{{opt.text}}</view>
+        </view>
+      </view>
+      <view class="answer-line">我的答案：{{item.myAnswer}} · 正确答案：{{item.rightAnswer}}</view>
+      <view class="analysis" wx:if="{{item.analysis}}">解析：{{item.analysis}}</view>
+    </view>
+
+    <button class="btn block" bindtap="back">返回错题本</button>
+  </block>
+
+  <block wx:else>
+    <view class="quiz-head">
+      <view class="row between">
+        <view class="item-title">{{title}}</view>
+        <view class="timer" wx:if="{{remainSeconds > 0}}">{{timer}}</view>
+      </view>
+      <view class="muted small" style="margin-top:6rpx">
+        共 {{totalCount}} 题 · 已答 {{answeredCount}} 题 · 总分 {{totalScore}} 分
+      </view>
+    </view>
+
+    <view class="card" wx:for="{{questions}}" wx:for-item="q" wx:for-index="qi" wx:key="questionId">
+      <view class="qindex">第 {{q.index}} 题 · {{q.typeText}}<text wx:if="{{q.score}}"> · {{q.score}} 分</text></view>
+      <view class="item-title">{{q.content}}</view>
+      <view style="margin-top:18rpx">
+        <view class="option {{opt.checked ? 'selected' : ''}}" wx:for="{{q.options}}" wx:for-item="opt" wx:for-index="oi" wx:key="id" data-qi="{{qi}}" data-oi="{{oi}}" bindtap="onOption">
+          <view class="letter">{{opt.label}}</view>
+          <view class="text">{{opt.text}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="quiz-footer">
+      <button class="btn block" bindtap="confirmSubmit" loading="{{submitting}}">交卷</button>
+    </view>
+  </block>
+</view>

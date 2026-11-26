@@ -1,0 +1,23 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero-title" style="font-size:34rpx">我的成绩</view>
+    <view class="hero-sub">点击记录查看标准答案与解析</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">正在加载…</view>
+  <view wx:elif="{{records.length === 0}}" class="card"><view class="empty">暂无答题记录</view></view>
+
+  <view class="card" wx:for="{{records}}" wx:key="id" data-id="{{item.id}}" data-status="{{item.status}}" bindtap="openRecord">
+    <view class="card-title">
+      <text>{{item.examTitle}}</text>
+      <text class="tag {{item.passText === '及格' ? '' : (item.passText === '不及格' ? 'red' : 'gray')}}">{{item.passText || item.statusText}}</text>
+    </view>
+    <view class="row between">
+      <view class="score-big" style="font-size:52rpx">{{item.score}}<text class="muted small"> / {{item.totalScore}}</text></view>
+      <view class="muted small" style="text-align:right">
+        <view>第 {{item.attemptNo}} 次 · {{item.costText}}</view>
+        <view>{{item.submittedText}}</view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,54 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero-row">
+      <view>
+        <view class="hero-title" style="font-size:34rpx">每日固定练习</view>
+        <view class="hero-sub">非节假日必练 · 交卷即时看答案解析</view>
+      </view>
+      <view class="tag" style="background:rgba(255,255,255,.2);color:#fff">{{today.practiceDate || '今日'}}</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{today}}">
+    <view class="card-title">
+      <text>{{today.title}}</text>
+      <text class="tag {{today.completed ? '' : 'amber'}}">{{today.completed ? '已完成' : '待完成'}}</text>
+    </view>
+    <view class="row wrap gap small muted">
+      <text>{{today.questionCount}} 题</text>
+      <text>总分 {{today.totalScore}}</text>
+      <text>{{today.durationMinutes}} 分钟</text>
+      <text>及格 {{today.passScore}}</text>
+    </view>
+    <view class="divider"></view>
+    <view class="row between">
+      <view class="muted">
+        已练 {{today.attemptCount || 0}} 次<text wx:if="{{today.bestScore !== null && today.bestScore !== undefined}}"> · 最高 {{today.bestScore}} 分</text>
+      </view>
+      <button class="btn small" bindtap="startPractice">{{today.completed ? '再次练习' : '开始练习'}}</button>
+    </view>
+  </view>
+
+  <view class="card" wx:else>
+    <view class="empty">今日暂无每日练习（节假日或管理员尚未生成）</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">最近 30 天</view>
+    <view wx:if="{{history.length === 0}}" class="empty">暂无练习记录</view>
+    <view class="list-item" wx:for="{{history}}" wx:key="id">
+      <view class="row between">
+        <view class="item-title">{{item.dateText}}</view>
+        <text class="tag {{item.completed ? '' : 'gray'}}">{{item.completedText}}</text>
+      </view>
+      <view class="item-sub">{{item.title}} · {{item.questionCount}} 题</view>
+      <view class="row between" style="margin-top:12rpx">
+        <text class="muted small">练习 {{item.attemptCount || 0}} 次 · 最高 {{item.bestScore || 0}} 分</text>
+        <button class="btn ghost small" wx:if="{{item.isToday}}" data-examid="{{item.examId}}" bindtap="openHistory">去练习</button>
+        <button class="btn ghost small" wx:elif="{{item.canView}}" data-recordid="{{item.lastRecordId}}" bindtap="openRecord">查看详情</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="footer-tip">完成今日必练前，普通考试将被限制参加。</view>
+</view>

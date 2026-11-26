@@ -1,0 +1,155 @@
+<view class="page">
+  <view class="tabs">
+    <view class="tab {{tab === item.key ? 'active' : ''}}" wx:for="{{tabs}}" wx:key="key" data-tab="{{item.key}}" bindtap="switchTab">{{item.name}}</view>
+  </view>
+
+  <!-- 答题情况 -->
+  <block wx:if="{{tab === 'report'}}">
+    <view class="card">
+      <view class="card-title">每日练习参与情况<text class="more">最近 30 天</text></view>
+      <view wx:if="{{dailyList.length === 0}}" class="empty">暂无每日练习记录</view>
+      <view class="list-item" wx:for="{{dailyList}}" wx:key="id">
+        <view class="row between">
+          <view class="item-title">{{item.dateText}} · {{item.title}}</view>
+          <button class="btn ghost small" data-id="{{item.id}}" bindtap="viewParticipation">明细</button>
+        </view>
+        <view class="item-sub">参与 {{item.participantCount}} 人 · 完成 {{item.completedCount}} 人 · {{item.questionCount}} 题</view>
+      </view>
+
+      <view wx:if="{{participation}}" class="card" style="background:#f7faf8;margin-top:18rpx">
+        <view class="card-title">
+          <text>{{participation.practiceDate}} 参与明细</text>
+          <text class="more" bindtap="closeParticipation">收起</text>
+        </view>
+        <view class="muted small">参与 {{participation.totalUsers}} 人 · 完成 {{participation.completedUsers}} 人</view>
+        <view class="list-item" wx:for="{{participation.rows}}" wx:key="userId">
+          <view class="row between">
+            <view class="item-title">{{item.realName || item.username}}</view>
+            <text class="tag {{item.completed ? '' : 'gray'}}">{{item.statusText}}</text>
+          </view>
+          <view class="item-sub">{{item.deptName || '未分配部门'}} · 练习 {{item.attemptCount}} 次 · 最高 {{item.bestScore || 0}} 分</view>
+          <view class="item-sub">{{item.lastText}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">考试与成绩</view>
+      <view wx:if="{{exams.length === 0}}" class="empty">暂无考试</view>
+      <view class="list-item" wx:for="{{exams}}" wx:key="id">
+        <view class="row between">
+          <view class="item-title">{{item.title}}</view>
+          <button class="btn ghost small" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="viewExamRecords">成绩</button>
+        </view>
+        <view class="item-sub">{{item.typeText}} · {{item.timeText}} · {{item.questionCount}} 题</view>
+      </view>
+
+      <view wx:if="{{examRecords.length > 0}}" class="card" style="background:#f7faf8;margin-top:18rpx">
+        <view class="card-title">
+          <text>{{examRecordsTitle}}</text>
+          <text class="more" bindtap="closeExamRecords">收起</text>
+        </view>
+        <view class="list-item" wx:for="{{examRecords}}" wx:key="id" data-id="{{item.id}}" bindtap="openRecord">
+          <view class="row between">
+            <view class="item-title">{{item.userName || '考生'}} · 第 {{item.attemptNo}} 次</view>
+            <text class="tag {{item.passText === '及格' ? '' : (item.passText === '不及格' ? 'red' : 'gray')}}">{{item.passText}}</text>
+          </view>
+          <view class="item-sub">{{item.score}} / {{item.totalScore}} 分 · {{item.timeText}}</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 账号管理 -->
+  <block wx:if="{{tab === 'users'}}">
+    <view class="card">
+      <view class="card-title">账号与角色</view>
+      <view class="row gap">
+        <input class="input grow" placeholder="账号 / 姓名 / 手机号" value="{{userKeyword}}" bindinput="onUserKeyword" />
+        <button class="btn small" bindtap="loadUsers">搜索</button>
+      </view>
+      <view class="muted small" style="margin-top:14rpx">超级管理员账号由系统保护，不可修改或删除。</view>
+    </view>
+
+    <view class="card" wx:for="{{users}}" wx:key="id">
+      <view class="row between">
+        <view>
+          <view class="item-title">{{item.realName || item.username}}
+            <text class="tag {{item.roleText === '超级管理员' ? 'amber' : (item.roleText === '管理员' ? '' : 'gray')}}">{{item.roleText}}</text>
+          </view>
+          <view class="item-sub">{{item.username}}<text wx:if="{{item.phoneText}}"> · {{item.phoneText}}</text></view>
+          <view class="item-sub">{{item.deptName || '未分配部门'}} · {{item.enabledText}}</view>
+        </view>
+      </view>
+      <view class="row gap wrap" style="margin-top:18rpx" wx:if="{{!item.isSuperRow}}">
+        <button class="btn small ghost" data-id="{{item.id}}" data-next="{{item.roleCode === 'ADMIN' ? 'EMPLOYEE' : 'ADMIN'}}" bindtap="toggleRole">{{item.roleCode === 'ADMIN' ? '取消管理员' : '设为管理员'}}</button>
+        <button class="btn small gray" data-index="{{index}}" bindtap="toggleEnabled">{{item.enabled === 1 ? '停用' : '启用'}}</button>
+        <button class="btn small danger" data-id="{{item.id}}" bindtap="deleteUser">删除</button>
+      </view>
+      <view class="muted small" wx:else style="margin-top:14rpx">系统内置账号，受保护</view>
+    </view>
+  </block>
+
+  <!-- 题库管理 -->
+  <block wx:if="{{tab === 'questions'}}">
+    <view class="card">
+      <view class="card-title">批量导入题库</view>
+      <view class="field-label">选择分类</view>
+      <picker mode="selector" range="{{categories}}" range-key="categoryName" value="{{selectedCategoryIndex}}" bindchange="onCategoryChange">
+        <view class="input" style="line-height:80rpx">{{selectedCategoryIndex >= 0 ? categories[selectedCategoryIndex].categoryName : '请选择分类'}}</view>
+      </picker>
+      <view class="muted small" style="margin-top:12rpx">支持上传 PDF 或 Word（.docx）文件，系统自动识别题目、选项和答案。</view>
+      <button class="btn block" style="margin-top:16rpx" bindtap="chooseFile" loading="{{importing}}">选择文件导入</button>
+      <view class="muted small" style="margin-top:8rpx;text-align:center">已选：{{fileName || '未选择'}}</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">题库分类</view>
+      <view class="row wrap gap" wx:if="{{categories.length}}">
+        <text class="tag gray" wx:for="{{categories}}" wx:key="id">{{item.categoryName}}</text>
+      </view>
+      <view class="muted small" wx:else>暂无分类，导入时可自动创建</view>
+    </view>
+
+    <view class="card">
+      <view class="row gap">
+        <input class="input grow" placeholder="题干关键词" value="{{questionKeyword}}" bindinput="onQuestionKeyword" />
+        <button class="btn small" bindtap="loadQuestions">搜索</button>
+      </view>
+    </view>
+
+    <view class="card" wx:for="{{questions}}" wx:key="id">
+      <view class="row between">
+        <text class="tag gray">{{item.categoryName || '未分类'}}</text>
+        <text class="muted small">{{item.typeText}} · {{item.optionCount}} 个选项</text>
+      </view>
+      <view class="item-title" style="margin-top:10rpx">{{item.content}}</view>
+      <button class="btn small danger" style="margin-top:16rpx" data-id="{{item.id}}" bindtap="deleteQuestion">删除题目</button>
+    </view>
+    <view wx:if="{{!loading && questions.length === 0}}" class="card"><view class="empty">题库为空，请先导入</view></view>
+  </block>
+
+  <!-- 考试管理 -->
+  <block wx:if="{{tab === 'exams'}}">
+    <view class="card">
+      <view class="card-title">考试安排</view>
+      <view class="muted small">每日练习由系统自动生成；普通考试的创建请使用管理端网页或接口。</view>
+    </view>
+
+    <view class="card" wx:for="{{exams}}" wx:key="id">
+      <view class="row between">
+        <view class="item-title">{{item.title}}</view>
+        <text class="tag {{item.published === 1 ? '' : 'gray'}}">{{item.pubText}}</text>
+      </view>
+      <view class="item-sub">{{item.timeText}}</view>
+      <view class="item-sub">{{item.paperTitle}} · {{item.questionCount}} 题 · {{item.durationMinutes}} 分钟</view>
+      <view class="row gap wrap" style="margin-top:16rpx" wx:if="{{item.dailyFlag !== 1}}">
+        <button class="btn small ghost" data-id="{{item.id}}" data-published="{{item.published}}" bindtap="togglePublish">{{item.published === 1 ? '取消发布' : '发布'}}</button>
+        <button class="btn small danger" data-id="{{item.id}}" bindtap="deleteExam">删除</button>
+      </view>
+      <view class="muted small" wx:else style="margin-top:12rpx">每日练习，由系统自动维护</view>
+    </view>
+  </block>
+
+  <view wx:if="{{loading}}" class="footer-tip">正在加载…</view>
+</view>

@@ -1,0 +1,31 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero-row">
+      <view>
+        <view class="hero-title" style="font-size:34rpx">错题本</view>
+        <view class="hero-sub">系统自动归集错题，支持反复练习</view>
+      </view>
+      <button class="btn small ghost" bindtap="startPractice">开始重练</button>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">正在加载…</view>
+  <view wx:elif="{{list.length === 0}}" class="card"><view class="empty">暂无错题，继续保持</view></view>
+
+  <view class="card" wx:for="{{list}}" wx:key="id">
+    <view class="card-title">
+      <text class="tag gray">{{item.categoryName || item.typeText}}</text>
+      <text class="muted small">错 {{item.wrongTimes}} 次 · {{item.lastWrongText}}</text>
+    </view>
+    <view class="item-title">{{item.content}}</view>
+    <view style="margin-top:16rpx">
+      <view class="option {{opt.right ? 'right' : ''}}" wx:for="{{item.options}}" wx:for-item="opt" wx:key="label">
+        <view class="letter">{{opt.label}}</view>
+        <view class="text">{{opt.text}}</view>
+      </view>
+    </view>
+    <view class="answer-line">正确答案：{{item.rightAnswer}}</view>
+    <view class="analysis" wx:if="{{item.analysis}}">解析：{{item.analysis}}</view>
+    <button class="btn danger small" style="margin-top:18rpx" data-id="{{item.id}}" bindtap="removeItem">移出错题本</button>
+  </view>
+</view>

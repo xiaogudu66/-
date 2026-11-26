@@ -1,0 +1,17 @@
+.quiz-page {
+  padding-bottom: 180rpx;
+}
+
+.quiz-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(244, 247, 245, 0.97);
+  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -6rpx 24rpx rgba(31, 111, 85, 0.08);
+}
+
+.quiz-footer .btn {
+  margin-top: 0;
+}
