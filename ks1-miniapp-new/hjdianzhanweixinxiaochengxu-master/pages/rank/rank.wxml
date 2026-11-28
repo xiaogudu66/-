@@ -1,0 +1,54 @@
+<view class="page">
+    <view class="summary-card">
+        <text class="summary-title">我的成绩概览</text>
+        <view class="summary-grid">
+            <view class="summary-item">
+                <text class="summary-value">{{stats.attempts}}</text>
+                <text class="summary-label">考试次数</text>
+            </view>
+            <view class="summary-item">
+                <text class="summary-value">{{stats.avgScore}}</text>
+                <text class="summary-label">平均分</text>
+            </view>
+            <view class="summary-item">
+                <text class="summary-value">{{stats.bestScore}}</text>
+                <text class="summary-label">最高分</text>
+            </view>
+            <view class="summary-item">
+                <text class="summary-value">{{stats.accuracy}}%</text>
+                <text class="summary-label">总正确率</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="section-head">
+        <text class="section-title">成绩排行</text>
+        <text class="section-sub">按分数 · 用时排序</text>
+    </view>
+
+    <view class="empty" wx:if="{{!hasData}}">
+        <text class="empty-icon">榜</text>
+        <text class="empty-title">还没有成绩记录</text>
+        <text class="empty-desc">完成第一次考试后，成绩会自动出现在这里。</text>
+        <button class="btn-primary empty-button" bindtap="goHome">去考试</button>
+    </view>
+
+    <block wx:else>
+        <view class="card rank-card" wx:for="{{list}}" wx:key="id">
+            <view class="rank-badge {{item.rank <= 3 ? 'rank-badge-top' : ''}}">{{item.rank}}</view>
+            <view class="rank-main">
+                <view class="rank-line">
+                    <text class="rank-name">{{item.nickname}}</text>
+                    <text class="rank-score">{{item.scoreText}}</text>
+                </view>
+                <text class="rank-paper">{{item.paperTitle}}</text>
+                <view class="rank-meta">
+                    <text>用时 {{item.durationText}}</text>
+                    <text>{{item.dateText}}</text>
+                </view>
+            </view>
+        </view>
+    </block>
+
+    <view class="footnote" wx:if="{{hasData}}">仅展示本人最近 100 次考试中的前 20 名，数据来自服务器。</view>
+</view>

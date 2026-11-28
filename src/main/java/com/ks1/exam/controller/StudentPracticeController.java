@@ -4,8 +4,10 @@ import com.ks1.exam.common.ApiResult;
 import com.ks1.exam.common.UserContext;
 import com.ks1.exam.dto.DailyPracticeDtos;
 import com.ks1.exam.dto.ExamDtos;
+import com.ks1.exam.dto.QuestionDtos;
 import com.ks1.exam.dto.StatDtos;
 import com.ks1.exam.service.DailyPracticeService;
+import com.ks1.exam.service.QuestionService;
 import com.ks1.exam.service.StatService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,7 @@ public class StudentPracticeController {
 
     private final DailyPracticeService dailyPracticeService;
     private final StatService statService;
+    private final QuestionService questionService;
 
     /** 今日必练（节假日返回空） */
     @GetMapping("/daily-practice/today")
@@ -55,5 +58,35 @@ public class StudentPracticeController {
     public ApiResult<StatDtos.WrongCheckResult> checkWrongPractice(
             @RequestBody ExamDtos.SubmitRequest request) {
         return ApiResult.ok(statService.checkWrongPractice(UserContext.userId(), request));
+    }
+
+    /** 题库分类与各分类题量（学员端首页、筛选用） */
+    @GetMapping("/categories")
+    public ApiResult<List<QuestionDtos.CategoryStat>> categories() {
+        return ApiResult.ok(questionService.categoryStats());
+    }
+
+    /** 题库浏览：按分类分页查询题目（含选项） */
+    @GetMapping("/questions/browse")
+    public ApiResult<QuestionDtos.QuestionPageResult> browseQuestions(
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "20") Integer size) {
+        return ApiResult.ok(questionService.browseQuestions(categoryId, page, size));
+    }
+
+    /** 题库练习：随机抽取指定分类的题目进行逐题练习 */
+    @GetMapping("/questions/practice")
+    public ApiResult<List<QuestionDtos.PracticeQuestion>> startPractice(
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(defaultValue = "20") Integer count) {
+        return ApiResult.ok(questionService.startPractice(UserContext.userId(), categoryId, count));
+    }
+
+    /** 提交单题答案：即时返回对错和解析 */
+    @PostMapping("/questions/practice/check")
+    public ApiResult<QuestionDtos.PracticeCheckResult> checkPracticeAnswer(
+            @RequestBody QuestionDtos.PracticeCheckRequest request) {
+        return ApiResult.ok(questionService.checkPracticeAnswer(UserContext.userId(), request));
     }
 }

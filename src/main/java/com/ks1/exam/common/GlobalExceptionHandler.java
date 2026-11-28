@@ -8,6 +8,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @Slf4j
@@ -30,6 +31,11 @@ public class GlobalExceptionHandler {
         FieldError error = e.getBindingResult().getFieldError();
         String msg = error == null ? "参数校验失败" : error.getField() + " " + error.getDefaultMessage();
         return ApiResult.fail(400, msg);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ApiResult<Void> handleUploadSize(MaxUploadSizeExceededException e) {
+        return ApiResult.fail(400, "文件过大，请上传 20MB 以内的文件");
     }
 
     @ExceptionHandler(Exception.class)

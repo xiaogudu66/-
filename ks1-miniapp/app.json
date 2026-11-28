@@ -8,6 +8,9 @@
     "pages/records/records",
     "pages/result/result",
     "pages/wrong/wrong",
+    "pages/favorites/favorites",
+    "pages/browse/browse",
+    "pages/practice/practice",
     "pages/admin/admin",
     "pages/profile/profile"
   ],

@@ -1,0 +1,46 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/index/index",
+    "pages/weekly/weekly",
+    "pages/practice/practice",
+    "pages/exam/exam",
+    "pages/result/result",
+    "pages/rank/rank",
+    "pages/wrong/wrong",
+    "pages/profile/profile",
+    "pages/notice/notice",
+    "pages/offline/offline",
+    "pages/admin/admin"
+  ],
+  "window": {
+    "navigationBarTitleText": "在线考试系统",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f7fb",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#8a92a6",
+    "selectedColor": "#4f6bed",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/rank/rank",
+        "text": "成绩榜"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

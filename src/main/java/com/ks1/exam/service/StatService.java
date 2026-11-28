@@ -3,6 +3,7 @@ package com.ks1.exam.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.ks1.exam.common.BizException;
 import com.ks1.exam.domain.entity.Entities;
+import com.ks1.exam.domain.mapper.ExamAnswerMapper;
 import com.ks1.exam.domain.mapper.ExamMapper;
 import com.ks1.exam.domain.mapper.ExamRecordMapper;
 import com.ks1.exam.domain.mapper.PaperMapper;
@@ -36,6 +37,7 @@ public class StatService {
 
     private final WrongBookMapper wrongBookMapper;
     private final ExamRecordMapper recordMapper;
+    private final ExamAnswerMapper answerMapper;
     private final ExamMapper examMapper;
     private final QuestionMapper questionMapper;
     private final PaperMapper paperMapper;
@@ -182,6 +184,67 @@ public class StatService {
                 .eq(Entities.WrongBook::getUserId, userId));
         return new StatDtos.StudentStat(examCount, submitted.size(), avg, best, passCount,
                 wrongCount == null ? 0 : wrongCount);
+    }
+
+    /** 个人学习看板：最近 7 天答题量与正确率、薄弱题库 */
+    public StatDtos.StudentTrend studentTrend(Long userId) {
+        List<Entities.ExamRecord> records = recordMapper.selectList(new LambdaQueryWrapper<Entities.ExamRecord>()
+                .eq(Entities.ExamRecord::getUserId, userId)
+                .eq(Entities.ExamRecord::getStatus, 1));
+        if (records.isEmpty()) {
+            return new StatDtos.StudentTrend(List.of(), List.of());
+        }
+        Map<Long, Entities.ExamRecord> recordMap = records.stream()
+                .collect(Collectors.toMap(Entities.ExamRecord::getId, r -> r, (a, b) -> a));
+        List<Entities.ExamAnswer> answers = answerMapper.selectList(new LambdaQueryWrapper<Entities.ExamAnswer>()
+                .in(Entities.ExamAnswer::getRecordId, recordMap.keySet()));
+
+        java.time.LocalDate today = java.time.LocalDate.now();
+        Map<java.time.LocalDate, int[]> days = new java.util.LinkedHashMap<>();
+        for (int i = 6; i >= 0; i--) {
+            days.put(today.minusDays(i), new int[2]);
+        }
+        Map<Long, Entities.Question> questions = new HashMap<>();
+        List<Long> questionIds = answers.stream().map(Entities.ExamAnswer::getQuestionId)
+                .filter(Objects::nonNull).distinct().toList();
+        if (!questionIds.isEmpty()) {
+            questionMapper.selectBatchIds(questionIds).forEach(q -> questions.put(q.getId(), q));
+        }
+        Map<Long, String> categoryNames = questionService.categoryNames();
+        Map<Long, int[]> weak = new HashMap<>();
+
+        for (Entities.ExamAnswer answer : answers) {
+            Entities.ExamRecord record = recordMap.get(answer.getRecordId());
+            if (record != null && record.getSubmittedAt() != null) {
+                int[] counter = days.get(record.getSubmittedAt().toLocalDate());
+                if (counter != null) {
+                    counter[0]++;
+                    if (answer.getIsCorrect() != null && answer.getIsCorrect() == 1) {
+                        counter[1]++;
+                    }
+                }
+            }
+            Entities.Question question = questions.get(answer.getQuestionId());
+            if (question != null && question.getCategoryId() != null) {
+                int[] counter = weak.computeIfAbsent(question.getCategoryId(), k -> new int[2]);
+                counter[0]++;
+                if (answer.getIsCorrect() == null || answer.getIsCorrect() == 0) {
+                    counter[1]++;
+                }
+            }
+        }
+
+        List<StatDtos.DailyTrendRow> trend = days.entrySet().stream()
+                .map(e -> new StatDtos.DailyTrendRow(e.getKey().toString(), e.getValue()[0], e.getValue()[1]))
+                .toList();
+        List<StatDtos.WeakCategoryRow> weakRows = weak.entrySet().stream()
+                .filter(e -> e.getValue()[1] > 0)
+                .sorted((a, b) -> Integer.compare(b.getValue()[1], a.getValue()[1]))
+                .limit(3)
+                .map(e -> new StatDtos.WeakCategoryRow(e.getKey(), categoryNames.get(e.getKey()),
+                        e.getValue()[0], e.getValue()[1]))
+                .toList();
+        return new StatDtos.StudentTrend(trend, weakRows);
     }
 
     public StatDtos.AdminStat adminStat() {

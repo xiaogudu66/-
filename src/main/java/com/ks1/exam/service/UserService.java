@@ -9,13 +9,25 @@ import com.ks1.exam.domain.mapper.DeptMapper;
 import com.ks1.exam.domain.mapper.UserMapper;
 import com.ks1.exam.dto.UserDtos;
 import lombok.RequiredArgsConstructor;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 用户与部门管理
@@ -27,6 +39,7 @@ public class UserService {
     private final UserMapper userMapper;
     private final DeptMapper deptMapper;
     private final PasswordEncoder passwordEncoder;
+    private final OperationLogService operationLogService;
 
     public PageResult<UserDtos.UserRow> page(String keyword, Long deptId, long pageNo, long pageSize) {
         LambdaQueryWrapper<Entities.User> wrapper = new LambdaQueryWrapper<>();
@@ -143,6 +156,95 @@ public class UserService {
         userMapper.deleteById(id);
     }
 
+    /**
+     * 员工批量导入：Excel 列顺序为账号、姓名、手机号、部门名称、角色（可选）。
+     * 部门不存在时自动创建；账号重复或手机号格式错误则该行跳过并返回原因。
+     */
+    @Transactional
+    public UserDtos.ImportUserResult importUsers(MultipartFile file, Long defaultDeptId) {
+        if (file == null || file.isEmpty()) {
+            throw new BizException("请选择要导入的 Excel 文件");
+        }
+        String fileName = file.getOriginalFilename();
+        String lower = fileName == null ? "" : fileName.toLowerCase();
+        if (!lower.endsWith(".xlsx") && !lower.endsWith(".xls")) {
+            throw new BizException("仅支持 Excel（.xlsx/.xls）文件");
+        }
+        List<String> errors = new ArrayList<>();
+        int total = 0;
+        int success = 0;
+        try (InputStream in = file.getInputStream(); Workbook workbook = WorkbookFactory.create(in)) {
+            Sheet sheet = workbook.getSheetAt(0);
+            DataFormatter formatter = new DataFormatter();
+            for (int r = sheet.getFirstRowNum(); r <= sheet.getLastRowNum(); r++) {
+                Row row = sheet.getRow(r);
+                if (row == null) {
+                    continue;
+                }
+                String username = cell(row, 0, formatter);
+                String realName = cell(row, 1, formatter);
+                String phone = cell(row, 2, formatter);
+                String deptName = cell(row, 3, formatter);
+                String role = cell(row, 4, formatter);
+                if (r == sheet.getFirstRowNum()
+                        && (username.contains("账号") || username.contains("工号"))) {
+                    continue;
+                }
+                if (!StringUtils.hasText(username) && !StringUtils.hasText(phone)
+                        && !StringUtils.hasText(realName)) {
+                    continue;
+                }
+                total++;
+                try {
+                    String account = StringUtils.hasText(username) ? username.trim() : phone.trim();
+                    if (!StringUtils.hasText(account)) {
+                        throw new BizException("账号不能为空");
+                    }
+                    if (!StringUtils.hasText(realName)) {
+                        throw new BizException("姓名不能为空");
+                    }
+                    Long exists = userMapper.selectCount(new LambdaQueryWrapper<Entities.User>()
+                            .eq(Entities.User::getUsername, account));
+                    if (exists != null && exists > 0) {
+                        throw new BizException("账号已存在");
+                    }
+                    String normalizedPhone = null;
+                    if (StringUtils.hasText(phone)) {
+                        normalizedPhone = normalizePhone(phone);
+                        Long phoneExists = userMapper.selectCount(new LambdaQueryWrapper<Entities.User>()
+                                .eq(Entities.User::getPhone, normalizedPhone));
+                        if (phoneExists != null && phoneExists > 0) {
+                            throw new BizException("手机号已被其他账号使用");
+                        }
+                    }
+                    Entities.User user = new Entities.User();
+                    user.setUsername(account);
+                    user.setRealName(realName.trim());
+                    user.setPhone(normalizedPhone);
+                    user.setDeptId(defaultDeptId != null ? defaultDeptId : resolveDept(deptName));
+                    String roleCode = "EMPLOYEE";
+                    if (StringUtils.hasText(role)
+                            && (role.contains("管理") || "ADMIN".equalsIgnoreCase(role.trim()))) {
+                        roleCode = "ADMIN";
+                    }
+                    user.setRoleCode(roleCode);
+                    user.setEnabled(1);
+                    user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+                    userMapper.insert(user);
+                    success++;
+                } catch (Exception e) {
+                    if (errors.size() < 20) {
+                        errors.add("第 " + (r + 1) + " 行：" + e.getMessage());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            throw new BizException("Excel 解析失败：" + e.getMessage());
+        }
+        operationLogService.record("导入员工", "共 " + total + " 条，成功 " + success + " 条");
+        return new UserDtos.ImportUserResult(total, success, total - success, errors);
+    }
+
     public List<UserDtos.DeptRow> listDepts() {
         return deptMapper.selectList(new LambdaQueryWrapper<Entities.Dept>()
                         .orderByAsc(Entities.Dept::getSortNo).orderByAsc(Entities.Dept::getId))
@@ -178,6 +280,41 @@ public class UserService {
         Map<Long, String> map = new HashMap<>();
         deptMapper.selectList(null).forEach(d -> map.put(d.getId(), d.getDeptName()));
         return map;
+    }
+
+    /** 读取单元格文本，数字型手机号/工号避免出现科学计数法 */
+    private String cell(Row row, int index, DataFormatter formatter) {
+        Cell cell = row.getCell(index);
+        if (cell == null) {
+            return "";
+        }
+        if (cell.getCellType() == CellType.NUMERIC) {
+            double value = cell.getNumericCellValue();
+            if (value == Math.floor(value)) {
+                return String.valueOf((long) value);
+            }
+        }
+        return formatter.formatCellValue(cell).trim();
+    }
+
+    /** 按名称获取部门，不存在时自动创建 */
+    private Long resolveDept(String deptName) {
+        if (!StringUtils.hasText(deptName)) {
+            return null;
+        }
+        String name = deptName.trim();
+        Entities.Dept exists = deptMapper.selectOne(new LambdaQueryWrapper<Entities.Dept>()
+                .eq(Entities.Dept::getDeptName, name)
+                .last("limit 1"));
+        if (exists != null) {
+            return exists.getId();
+        }
+        Entities.Dept dept = new Entities.Dept();
+        dept.setDeptName(name);
+        dept.setParentId(0L);
+        dept.setSortNo(0);
+        deptMapper.insert(dept);
+        return dept.getId();
     }
 
     /** 手机号规范：去除非数字字符，必须为 11 位 */

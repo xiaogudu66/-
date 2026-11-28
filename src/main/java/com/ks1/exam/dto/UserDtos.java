@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 用户与部门管理相关对象
@@ -40,5 +41,9 @@ public final class UserDtos {
     }
 
     public record DeptRow(Long id, String deptName, Long parentId, Integer sortNo) {
+    }
+
+    /** 员工批量导入结果 */
+    public record ImportUserResult(int total, int success, int failed, List<String> errors) {
     }
 }

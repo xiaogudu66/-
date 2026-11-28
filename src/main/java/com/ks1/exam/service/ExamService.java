@@ -47,6 +47,7 @@ public class ExamService {
     private final UserMapper userMapper;
     private final QuestionService questionService;
     private final DailyPracticeService dailyPracticeService;
+    private final OperationLogService operationLogService;
 
     public List<ExamDtos.ExamRow> listForAdmin(String keyword) {
         LambdaQueryWrapper<Entities.Exam> wrapper = new LambdaQueryWrapper<>();
@@ -264,6 +265,8 @@ public class ExamService {
 
         LocalDateTime now = LocalDateTime.now();
         int cost = (int) Math.max(0, Duration.between(record.getStartedAt(), now).getSeconds());
+        int switchCount = request == null || request.getSwitchCount() == null
+                ? 0 : Math.max(0, request.getSwitchCount());
         Entities.ExamRecord update = new Entities.ExamRecord();
         update.setId(recordId);
         update.setStatus(1);
@@ -272,6 +275,7 @@ public class ExamService {
         update.setTotalCount(items.size());
         update.setSubmittedAt(now);
         update.setCostSeconds(cost);
+        update.setSwitchCount(switchCount);
         recordMapper.updateById(update);
 
         record.setStatus(1);
@@ -280,6 +284,9 @@ public class ExamService {
         record.setTotalCount(items.size());
         record.setSubmittedAt(now);
         record.setCostSeconds(cost);
+        record.setSwitchCount(switchCount);
+        operationLogService.record("提交答卷", "考试：" + exam.getTitle() + "，得分：" + gotScore
+                + "/" + totalScore + "，切屏：" + switchCount + " 次");
         return toRow(record, exam, totalScore);
     }
 
@@ -466,7 +473,7 @@ public class ExamService {
                 paper == null ? null : paper.getTitle(), exam.getTitle(), exam.getStartAt(), exam.getEndAt(),
                 exam.getDurationMinutes(), exam.getPassScore(), exam.getMaxAttempts(), exam.getPublished(),
                 paper == null ? null : paper.getQuestionCount(), paper == null ? null : paper.getTotalScore(),
-                exam.getDailyFlag());
+                exam.getDailyFlag(), exam.getWeeklyFlag());
     }
 
     private ExamDtos.RecordRow toRow(Entities.ExamRecord record, Entities.Exam exam, Integer totalScore) {
@@ -484,6 +491,6 @@ public class ExamService {
                 exam == null ? null : exam.getTitle(), record.getUserId(), userName, record.getAttemptNo(),
                 record.getStatus(), record.getScore(), paperTotal, record.getCorrectCount(), record.getTotalCount(),
                 exam == null ? null : exam.getPassScore(), record.getStartedAt(), record.getSubmittedAt(),
-                record.getCostSeconds());
+                record.getCostSeconds(), record.getSwitchCount());
     }
 }

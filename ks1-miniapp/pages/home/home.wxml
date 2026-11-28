@@ -14,6 +14,14 @@
     </view>
   </view>
 
+  <view class="card" wx:if="{{notices.length > 0}}">
+    <view class="card-title">通知公告</view>
+    <view class="list-item" wx:for="{{notices}}" wx:key="id" data-index="{{index}}" bindtap="openNotice">
+      <view class="item-title">{{item.title}}</view>
+      <view class="item-sub">{{item.publisherName || '管理员'}} · {{item.createdAt}}</view>
+    </view>
+  </view>
+
   <view class="stats" wx:if="{{stat}}">
     <view class="stat">
       <view class="num">{{stat.avgScore}}</view>
@@ -27,6 +35,19 @@
       <view class="num">{{stat.wrongCount}}</view>
       <view class="lbl">错题数</view>
     </view>
+  </view>
+
+  <view class="card" wx:if="{{trend.length > 0}}">
+    <view class="card-title">近 7 日学习趋势</view>
+    <view class="row between" style="padding:8rpx 0" wx:for="{{trend}}" wx:key="day">
+      <text class="muted small">{{item.dayText}}</text>
+      <text class="muted small">答 {{item.answerCount}} 题 · 正确率 {{item.rate}}%</text>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{weak.length > 0}}">
+    <view class="card-title">薄弱题库</view>
+    <view class="item-sub" wx:for="{{weak}}" wx:key="categoryId">{{item.categoryName}} · 错 {{item.wrongCount}} / 答 {{item.answerCount}} 题</view>
   </view>
 
   <view class="menu-grid">

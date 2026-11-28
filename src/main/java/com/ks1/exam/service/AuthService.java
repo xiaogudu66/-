@@ -29,6 +29,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final WxService wxService;
+    private final OperationLogService operationLogService;
 
     public AuthDtos.LoginResult login(AuthDtos.LoginRequest request) {
         Entities.User user = userMapper.selectOne(new LambdaQueryWrapper<Entities.User>()
@@ -42,6 +43,7 @@ public class AuthService {
         }
         LoginUser loginUser = new LoginUser(user.getId(), user.getUsername(), user.getRealName(), user.getRoleCode());
         String token = jwtService.createToken(loginUser);
+        operationLogService.record(user.getId(), user.getRealName(), "登录", "用户登录");
         return new AuthDtos.LoginResult(token, toInfo(user));
     }
 
@@ -124,6 +126,7 @@ public class AuthService {
         }
         LoginUser loginUser = new LoginUser(user.getId(), user.getUsername(), user.getRealName(), user.getRoleCode());
         String token = jwtService.createToken(loginUser);
+        operationLogService.record(user.getId(), user.getRealName(), "登录", "用户登录");
         return new AuthDtos.LoginResult(token, toInfo(user));
     }
 

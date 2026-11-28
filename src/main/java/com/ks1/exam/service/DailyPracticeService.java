@@ -53,23 +53,12 @@ public class DailyPracticeService {
     private final ExamRecordMapper recordMapper;
     private final UserMapper userMapper;
     private final DeptMapper deptMapper;
+    private final ConfigService configService;
 
     @Value("${ks1.daily-practice.enabled:true}")
     private boolean enabled;
     @Value("${ks1.daily-practice.cron:0 5 0 * * ?}")
     private String cron;
-    @Value("${ks1.daily-practice.question-count:20}")
-    private int questionCount;
-    @Value("${ks1.daily-practice.duration-minutes:60}")
-    private int durationMinutes;
-    @Value("${ks1.daily-practice.pass-score:60}")
-    private int passScore;
-    @Value("${ks1.daily-practice.max-attempts:99}")
-    private int maxAttempts;
-    @Value("${ks1.daily-practice.skip-weekend:true}")
-    private boolean skipWeekend;
-    @Value("${ks1.daily-practice.enforce:true}")
-    private boolean enforce;
 
     /**
      * 生成指定日期的每日练习（已存在则不重复生成）。
@@ -92,12 +81,14 @@ public class DailyPracticeService {
                     target + " 为节假日或休息日，无需强制练习");
         }
 
-        List<Entities.Question> all = questionMapper.selectList(null);
+        // 只从有选项的题目中抽题，避免练习页出现无选项的题目
+        List<Entities.Question> all = questionMapper.selectList(new LambdaQueryWrapper<Entities.Question>()
+                .inSql(Entities.Question::getId, "SELECT question_id FROM t_option"));
         if (all.isEmpty()) {
             return new DailyPracticeDtos.GenerateResult(false, null, "题库暂无题目，无法自动组卷");
         }
         Collections.shuffle(all);
-        int count = Math.min(Math.max(1, questionCount), all.size());
+        int count = Math.min(Math.max(1, configService.getInt(ConfigService.DAILY_QUESTION_COUNT)), all.size());
         List<Entities.Question> picked = all.subList(0, count);
         int scorePer = Math.max(1, 100 / count);
         int totalScore = scorePer * count;
@@ -127,9 +118,9 @@ public class DailyPracticeService {
         exam.setTitle("每日必练（" + target.format(DAY_TITLE) + "）");
         exam.setStartAt(startAt);
         exam.setEndAt(endAt);
-        exam.setDurationMinutes(Math.max(1, durationMinutes));
-        exam.setPassScore(Math.min(Math.max(0, passScore), totalScore));
-        exam.setMaxAttempts(Math.max(1, maxAttempts));
+        exam.setDurationMinutes(Math.max(1, configService.getInt(ConfigService.DAILY_DURATION_MINUTES)));
+        exam.setPassScore(Math.min(Math.max(0, configService.getInt(ConfigService.DAILY_PASS_SCORE)), totalScore));
+        exam.setMaxAttempts(Math.max(1, configService.getInt(ConfigService.DAILY_MAX_ATTEMPTS)));
         exam.setPublished(1);
         exam.setDailyFlag(1);
         examMapper.insert(exam);
@@ -168,7 +159,7 @@ public class DailyPracticeService {
         if (holiday != null) {
             return holiday.getDayType() != null && holiday.getDayType() == 2;
         }
-        if (skipWeekend) {
+        if (configService.getBool(ConfigService.DAILY_SKIP_WEEKEND)) {
             DayOfWeek week = target.getDayOfWeek();
             return week != DayOfWeek.SATURDAY && week != DayOfWeek.SUNDAY;
         }
@@ -260,15 +251,20 @@ public class DailyPracticeService {
     }
 
     public DailyPracticeDtos.ConfigView config() {
-        return new DailyPracticeDtos.ConfigView(enabled, cron, questionCount, durationMinutes,
-                passScore, maxAttempts, skipWeekend, enforce);
+        return new DailyPracticeDtos.ConfigView(enabled, cron,
+                configService.getInt(ConfigService.DAILY_QUESTION_COUNT),
+                configService.getInt(ConfigService.DAILY_DURATION_MINUTES),
+                configService.getInt(ConfigService.DAILY_PASS_SCORE),
+                configService.getInt(ConfigService.DAILY_MAX_ATTEMPTS),
+                configService.getBool(ConfigService.DAILY_SKIP_WEEKEND),
+                configService.getBool(ConfigService.DAILY_ENFORCE));
     }
 
     /**
      * 非节假日强制参与：今日必练未完成时，不允许参加其他考试。
      */
     public void assertTodayCompleted(Long userId) {
-        if (!enabled || !enforce || userId == null) {
+        if (!enabled || !configService.getBool(ConfigService.DAILY_ENFORCE) || userId == null) {
             return;
         }
         if (!isRequiredDay(LocalDate.now())) {
@@ -376,8 +372,8 @@ public class DailyPracticeService {
         }
         return new DailyPracticeDtos.DailyPracticeView(practice.getId(), practice.getPracticeDate(),
                 practice.getTitle(), practice.getExamId(), practice.getQuestionCount(), practice.getTotalScore(),
-                exam == null ? durationMinutes : exam.getDurationMinutes(),
-                exam == null ? passScore : exam.getPassScore(),
+                exam == null ? configService.getInt(ConfigService.DAILY_DURATION_MINUTES) : exam.getDurationMinutes(),
+                exam == null ? configService.getInt(ConfigService.DAILY_PASS_SCORE) : exam.getPassScore(),
                 isRequiredDay(practice.getPracticeDate()), completed, records.size(), best, lastRecordId, status,
                 exam == null ? null : exam.getStartAt(), exam == null ? null : exam.getEndAt());
     }

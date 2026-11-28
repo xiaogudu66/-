@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -61,6 +62,14 @@ public class AdminUserController {
     public ApiResult<Void> changeRole(@PathVariable Long id, @RequestParam String roleCode) {
         userService.changeRole(id, roleCode);
         return ApiResult.ok();
+    }
+
+    /** 员工批量导入：Excel 列顺序为账号、姓名、手机号、部门、角色（可选） */
+    @PostMapping("/users/import")
+    public ApiResult<UserDtos.ImportUserResult> importUsers(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "deptId", required = false) Long deptId) {
+        return ApiResult.ok(userService.importUsers(file, deptId));
     }
 
     @GetMapping("/depts")

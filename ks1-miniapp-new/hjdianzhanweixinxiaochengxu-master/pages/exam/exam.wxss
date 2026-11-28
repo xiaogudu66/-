@@ -1,0 +1,299 @@
+.exam-page {
+    padding-bottom: 48rpx;
+}
+
+.top-card {
+    box-sizing: border-box;
+    margin-bottom: 24rpx;
+    padding: 28rpx 32rpx;
+    border-radius: 24rpx;
+    background: #ffffff;
+    box-shadow: 0 6rpx 24rpx rgba(31, 45, 86, 0.05);
+}
+
+.weekly-bar {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 24rpx;
+    padding: 22rpx 28rpx;
+    border: 2rpx solid #ffd9d3;
+    border-radius: 20rpx;
+    background: #fff5f3;
+}
+
+.weekly-bar-title {
+    font-size: 26rpx;
+    font-weight: 700;
+    color: #d94f43;
+}
+
+.weekly-bar-text {
+    margin-top: 8rpx;
+    font-size: 23rpx;
+    color: #a8564c;
+    line-height: 1.6;
+}
+
+.top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.top-title {
+    font-size: 30rpx;
+    font-weight: 700;
+}
+
+.timer {
+    padding: 8rpx 20rpx;
+    border-radius: 999rpx;
+    background: #f0f3ff;
+    color: #4f6bed;
+    font-size: 30rpx;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.timer-warning {
+    background: #fff0ef;
+    color: #e05b4f;
+}
+
+.progress-track {
+    height: 8rpx;
+    margin-top: 24rpx;
+    border-radius: 8rpx;
+    background: #eef1f7;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 8rpx;
+    border-radius: 8rpx;
+    background: #4f6bed;
+}
+
+.top-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 18rpx;
+    color: #8a92a6;
+    font-size: 24rpx;
+}
+
+.question-card {
+    padding: 36rpx 32rpx;
+}
+
+.question-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.question-score {
+    color: #8a92a6;
+    font-size: 24rpx;
+}
+
+.question-stem {
+    display: block;
+    margin-top: 28rpx;
+    font-size: 34rpx;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.question-hint {
+    display: block;
+    margin-top: 14rpx;
+    color: #8a92a6;
+    font-size: 24rpx;
+    line-height: 1.6;
+}
+
+.option-list {
+    margin-top: 32rpx;
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 92rpx;
+    margin-bottom: 20rpx;
+    padding: 20rpx 24rpx;
+    border: 2rpx solid #e9edf5;
+    border-radius: 18rpx;
+    background: #fbfcff;
+}
+
+.option-selected {
+    border-color: #4f6bed;
+    background: #f0f3ff;
+}
+
+.option-key {
+    flex: none;
+    width: 48rpx;
+    height: 48rpx;
+    border-radius: 50%;
+    background: #eef1f7;
+    color: #5b6377;
+    font-size: 26rpx;
+    font-weight: 700;
+    line-height: 48rpx;
+    text-align: center;
+}
+
+.option-selected .option-key {
+    background: #4f6bed;
+    color: #ffffff;
+}
+
+.option-text {
+    flex: 1;
+    margin-left: 20rpx;
+    font-size: 28rpx;
+    line-height: 1.5;
+}
+
+.option-mark {
+    color: #4f6bed;
+    font-size: 30rpx;
+    font-weight: 700;
+}
+
+.action-row {
+    display: flex;
+    align-items: center;
+    margin-top: 8rpx;
+}
+
+.prev-button,
+.card-button,
+.next-button {
+    flex: 1;
+    margin-right: 16rpx;
+    padding: 0;
+}
+
+.submit-button {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+}
+
+.footnote {
+    margin-top: 24rpx;
+    text-align: center;
+    font-size: 22rpx;
+    color: #a0a7b8;
+}
+
+.mask {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    background: rgba(24, 30, 48, 0.45);
+}
+
+.sheet {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    box-sizing: border-box;
+    padding: 40rpx 32rpx 64rpx;
+    border-radius: 32rpx 32rpx 0 0;
+    background: #ffffff;
+}
+
+.sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sheet-title {
+    font-size: 32rpx;
+    font-weight: 700;
+}
+
+.sheet-sub {
+    color: #8a92a6;
+    font-size: 24rpx;
+}
+
+.sheet-grid {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 32rpx;
+}
+
+.sheet-item {
+    width: 80rpx;
+    height: 80rpx;
+    margin: 0 20rpx 20rpx 0;
+    border: 2rpx solid #e9edf5;
+    border-radius: 16rpx;
+    color: #5b6377;
+    font-size: 28rpx;
+    line-height: 80rpx;
+    text-align: center;
+}
+
+.sheet-item-done {
+    border-color: #4f6bed;
+    background: #f0f3ff;
+    color: #4f6bed;
+}
+
+.sheet-item-active {
+    border-color: #4f6bed;
+    background: #4f6bed;
+    color: #ffffff;
+}
+
+.sheet-submit {
+    margin-top: 24rpx;
+}
+
+.mode-hint {
+    display: block;
+    margin-top: 16rpx;
+    color: #4f6bed;
+    font-size: 22rpx;
+}
+
+.question-tags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.point-tag {
+    margin-left: 14rpx;
+    color: #8a92a6;
+    font-size: 22rpx;
+}
+
+.fav-btn {
+    flex: none;
+    margin-left: 16rpx;
+    padding: 8rpx 18rpx;
+    border-radius: 999rpx;
+    background: #f5f7fb;
+    color: #7a8399;
+    font-size: 22rpx;
+}
+
+.fav-on {
+    background: #fff5e2;
+    color: #c8821a;
+}

@@ -1,0 +1,80 @@
+<view class="container">
+  <!-- 未开始：分类选择 -->
+  <view class="setup-area" wx:if="{{!started}}">
+    <view class="setup-title">选择题库分类</view>
+    <view class="category-grid">
+      <view class="cat-card {{filterCategoryId===null?'active':''}}" bindtap="selectCategory" data-key="all">
+        <text class="cat-name">所有题目</text>
+        <text class="cat-count">{{total}}题</text>
+      </view>
+      <view class="cat-card {{filterCategoryId===c.id?'active':''}}" wx:for="{{categories}}" wx:key="key" wx:if="{{c.key !== 'all'}}" bindtap="selectCategory" data-key="{{c.key}}">
+        <text class="cat-name">{{c.categoryName}}</text>
+        <text class="cat-count">{{c.count}}题</text>
+      </view>
+    </view>
+    <button class="btn-start" bindtap="startPractice" disabled="{{loading}}">
+      {{loading ? '加载中...' : '开始练习'}}
+    </button>
+  </view>
+
+  <!-- 已开始：逐题练习模式 -->
+  <view class="practice-area" wx:if="{{started && currentQuestion}}">
+    <view class="progress-bar">
+      <text class="progress-text">{{currentIndex + 1}} / {{totalCount}}</text>
+      <view class="progress-track">
+        <view class="progress-fill" style="width: {{(currentIndex + 1) * 100 / totalCount}}%"></view>
+      </view>
+    </view>
+
+    <view class="question-box" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd">
+      <view class="q-type">{{currentQuestion.typeText}}</view>
+      <view class="q-content">{{currentQuestion.content}}</view>
+
+      <view class="options {{showResult ? 'disabled' : ''}}">
+        <view class="option-item {{opt.selected ? 'selected' : ''}} {{showResult && opt.label === rightAnswer ? 'correct-answer' : ''}}"
+              wx:for="{{currentQuestion.options}}" wx:for-item="opt" wx:key="id"
+              bindtap="selectOption" data-id="{{opt.id}}" data-label="{{opt.label}}">
+          <text class="opt-label">{{opt.label}}</text>
+          <text class="opt-text">{{opt.optionText}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 结果反馈 -->
+    <view class="result-box" wx:if="{{showResult}}">
+      <view class="result-icon {{isCorrect ? 'correct' : 'wrong'}}">
+        {{isCorrect ? '✓' : '✗'}}
+      </view>
+      <view class="result-text {{isCorrect ? 'correct' : 'wrong'}}">
+        {{isCorrect ? '回答正确' : '回答错误'}}
+      </view>
+      <view class="right-answer">正确答案：{{rightAnswer}}</view>
+      <view class="analysis" wx:if="{{analysis}}">
+        <text class="analysis-label">解析：</text>
+        <text>{{analysis}}</text>
+      </view>
+      <button class="btn-next" bindtap="nextQuestion">
+        {{hasNext ? '下一题 →' : '完成练习'}}
+      </button>
+    </view>
+  </view>
+
+  <!-- 完成提示 -->
+  <view class="finish-area" wx:if="{{finished}}">
+    <view class="finish-icon">🎉</view>
+    <view class="finish-text">练习完成！</view>
+    <view class="finish-stats">共 {{totalCount}} 题，答对 {{correctCount}} 题</view>
+    <button class="btn-back" bindtap="restart">继续练习</button>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty" wx:if="{{!loading && questions.length === 0 && !started}}">
+    <text>暂无题目</text>
+  </view>
+
+  <!-- 加载更多 -->
+  <view class="load-more" wx:if="{{hasMore && !loading && !started}}">
+    <button bindtap="loadMore">加载更多</button>
+  </view>
+  <view class="loading" wx:if="{{loading}}">加载中...</view>
+</view>

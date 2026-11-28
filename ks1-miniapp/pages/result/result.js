@@ -15,7 +15,8 @@ Page({
     record: null,
     answers: [],
     passText: '',
-    admin: false
+    admin: false,
+    favoriteMap: {}
   },
 
   onLoad(options) {
@@ -34,7 +35,15 @@ Page({
     const url = admin
       ? '/api/v1/admin/records/' + recordId
       : '/api/v1/student/records/' + recordId;
-    api.request(url).then(detail => {
+    Promise.all([
+      api.request(url),
+      admin ? Promise.resolve([]) : api.request('/api/v1/student/favorites').catch(() => [])
+    ]).then(results => {
+      const detail = results[0] || {};
+      const favoriteMap = {};
+      (results[1] || []).forEach(item => {
+        favoriteMap[item.questionId] = true;
+      });
       const record = detail.record || {};
       const answers = (detail.answers || []).map(a => {
         const my = a.myAnswer || '';
@@ -48,6 +57,7 @@ Page({
           myAnswer: my || '未作答',
           rightAnswer: a.rightAnswer || '',
           analysis: a.analysis || '',
+          favorited: !!favoriteMap[a.questionId],
           options: (a.options || []).map((o, oi) => {
             const label = LETTERS.charAt(oi);
             return {
@@ -63,6 +73,7 @@ Page({
       this.setData({
         record: record,
         answers: answers,
+        favoriteMap: favoriteMap,
         passText: record.status !== 1
           ? '进行中'
           : (record.score >= (record.passScore || 60) ? '及格' : '不及格'),
@@ -70,6 +81,31 @@ Page({
       });
     }).catch(err => {
       this.setData({ loading: false, error: err.message });
+    });
+  },
+
+  toggleFavorite(e) {
+    const qi = Number(e.currentTarget.dataset.qi);
+    const item = this.data.answers[qi];
+    if (!item) return;
+    const favorited = !!item.favorited;
+    const url = '/api/v1/student/favorites/' + item.questionId;
+    const req = favorited
+      ? api.request(url, { method: 'DELETE' })
+      : api.request(url, { method: 'POST' });
+    req.then(() => {
+      const answers = this.data.answers;
+      answers[qi].favorited = !favorited;
+      const map = Object.assign({}, this.data.favoriteMap);
+      if (favorited) {
+        delete map[item.questionId];
+      } else {
+        map[item.questionId] = true;
+      }
+      this.setData({ answers: answers, favoriteMap: map });
+      api.toast(favorited ? '已取消收藏' : '已收藏', 'success');
+    }).catch(err => {
+      api.toast(err.message);
     });
   }
 });

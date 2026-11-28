@@ -1,0 +1,56 @@
+<view class="container">
+  <!-- 进度条 -->
+  <view class="progress-bar">
+    <text class="progress-text">{{currentIndex + 1}} / {{totalCount}}</text>
+    <view class="progress-track">
+      <view class="progress-fill" style="width: {{(currentIndex + 1) * 100 / totalCount}}%"></view>
+    </view>
+  </view>
+
+  <!-- 题目区 -->
+  <view class="question-area" wx:if="{{currentQuestion}}">
+    <view class="q-type">{{currentQuestion.typeText}}</view>
+    <view class="q-content">{{currentQuestion.content}}</view>
+
+    <!-- 选项 -->
+    <view class="options">
+      <view class="option-item {{selectedOption === opt.id ? 'selected' : ''}}"
+            wx:for="{{currentQuestion.options}}" wx:key="id"
+            bindtap="selectOption" data-id="{{opt.id}}" data-label="{{opt.label}}">
+        <text class="opt-label">{{opt.label}}.</text>
+        <text class="opt-text">{{opt.optionText}}</text>
+      </view>
+    </view>
+
+    <!-- 提交按钮 -->
+    <button class="btn-submit" bindtap="submitAnswer" disabled="{{!selectedOption}}">
+      提交答案
+    </button>
+  </view>
+
+  <!-- 结果反馈（PPT翻页效果） -->
+  <view class="result-area" wx:if="{{showResult}}">
+    <view class="result-icon {{isCorrect ? 'correct' : 'wrong'}}">
+      {{isCorrect ? '✓' : '✗'}}
+    </view>
+    <view class="result-text {{isCorrect ? 'correct' : 'wrong'}}">
+      {{isCorrect ? '回答正确' : '回答错误'}}
+    </view>
+    <view class="right-answer">正确答案：{{rightAnswer}}</view>
+    <view class="analysis" wx:if="{{analysis}}">
+      <text class="analysis-label">解析：</text>
+      <text>{{analysis}}</text>
+    </view>
+    <button class="btn-next" bindtap="nextQuestion">
+      {{hasNext ? '下一题 →' : '完成练习'}}
+    </button>
+  </view>
+
+  <!-- 完成提示 -->
+  <view class="finish-area" wx:if="{{finished}}">
+    <view class="finish-icon">🎉</view>
+    <view class="finish-text">练习完成！</view>
+    <view class="finish-stats">共 {{totalCount}} 题，答对 {{correctCount}} 题</view>
+    <button class="btn-back" bindtap="goBack">返回首页</button>
+  </view>
+</view>

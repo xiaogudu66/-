@@ -1,0 +1,91 @@
+.offline-hero {
+    box-sizing: border-box;
+    margin-bottom: 28rpx;
+    padding: 36rpx 34rpx 30rpx;
+    border-radius: 28rpx;
+    background: linear-gradient(135deg, #2f7d68, #57b394);
+    color: #ffffff;
+    box-shadow: 0 12rpx 32rpx rgba(47, 125, 104, 0.2);
+}
+
+.hero-eyebrow { display: block; font-size: 20rpx; letter-spacing: 3rpx; opacity: 0.8; }
+.hero-title { display: block; margin-top: 14rpx; font-size: 42rpx; font-weight: 700; }
+.hero-desc { display: block; margin-top: 10rpx; font-size: 24rpx; line-height: 1.7; opacity: 0.92; }
+
+.network-row { display: flex; align-items: center; margin-top: 24rpx; padding-top: 20rpx; border-top: 2rpx solid rgba(255, 255, 255, 0.3); }
+.network-dot { width: 16rpx; height: 16rpx; margin-right: 12rpx; border-radius: 50%; background: #8ef0c4; }
+.network-dot-off { background: #ffd28a; }
+.network-text { font-size: 23rpx; opacity: 0.95; }
+
+.status-card { padding: 30rpx; }
+.status-top { display: flex; align-items: center; justify-content: space-between; }
+.block-title { font-size: 29rpx; font-weight: 700; color: #1f2329; }
+.status-tag { padding: 6rpx 16rpx; border-radius: 999rpx; background: #fff0ef; color: #d94f43; font-size: 21rpx; }
+.status-tag-ok { background: #e9f6ee; color: #2b8e5c; }
+.status-line { display: block; margin-top: 14rpx; font-size: 23rpx; color: #5b6377; line-height: 1.6; }
+.status-actions { display: flex; margin-top: 24rpx; }
+.status-button { flex: 1; margin: 0 10rpx; }
+.status-note { display: block; margin-top: 18rpx; font-size: 21rpx; color: #a0a8ba; line-height: 1.6; }
+
+.filter-card { padding: 26rpx 24rpx; }
+.chip-scroll { width: 100%; white-space: nowrap; }
+.chip {
+    display: inline-block;
+    margin: 0 12rpx 16rpx 0;
+    padding: 12rpx 22rpx;
+    border-radius: 999rpx;
+    background: #f1f3f8;
+    color: #5b6377;
+    font-size: 23rpx;
+}
+.chip-active { background: #4f6bed; color: #ffffff; }
+.type-row { display: flex; flex-wrap: wrap; margin-bottom: 8rpx; }
+.search-row { display: flex; align-items: center; margin-top: 8rpx; }
+.search-input {
+    flex: 1;
+    height: 72rpx;
+    padding: 0 20rpx;
+    border-radius: 14rpx;
+    background: #f5f7fb;
+    font-size: 24rpx;
+    color: #1f2329;
+}
+.search-button { flex: none; margin-left: 16rpx; background: #4f6bed; color: #ffffff; font-size: 24rpx; }
+.result-row { display: flex; align-items: center; justify-content: space-between; margin-top: 20rpx; }
+.result-text { font-size: 22rpx; color: #8a92a6; }
+.result-copy { font-size: 23rpx; color: #4f6bed; }
+
+.q-card { padding: 26rpx 28rpx; }
+.q-top { display: flex; align-items: center; }
+.q-number {
+    flex: none;
+    width: 48rpx;
+    height: 48rpx;
+    margin-right: 16rpx;
+    border-radius: 12rpx;
+    background: #eef2ff;
+    color: #4f6bed;
+    font-size: 23rpx;
+    font-weight: 700;
+    line-height: 48rpx;
+    text-align: center;
+}
+.q-tags { flex: 1; display: flex; flex-wrap: wrap; }
+.q-tags .tag-soft { margin-right: 10rpx; }
+.q-toggle { flex: none; font-size: 22rpx; color: #4f6bed; }
+.q-point { display: block; margin-top: 16rpx; font-size: 21rpx; color: #8a92a6; }
+.q-stem { display: block; margin-top: 10rpx; font-size: 27rpx; color: #1f2329; line-height: 1.7; }
+
+.q-options { display: flex; flex-direction: column; margin-top: 20rpx; padding: 18rpx; border-radius: 14rpx; background: #f7f9fd; }
+.q-option { font-size: 24rpx; color: #4b5265; line-height: 1.9; }
+.answer-box { display: flex; margin-top: 18rpx; padding: 16rpx 18rpx; border-radius: 14rpx; background: #e9f6ee; }
+.answer-label { flex: none; font-size: 23rpx; font-weight: 700; color: #2b8e5c; }
+.answer-text { flex: 1; margin-left: 16rpx; font-size: 23rpx; color: #256d4a; line-height: 1.6; }
+.explain-box { display: flex; flex-direction: column; margin-top: 16rpx; padding: 18rpx; border-radius: 14rpx; background: #f5f7fb; }
+.explain-label { font-size: 22rpx; font-weight: 700; color: #5b6377; }
+.explain-text { margin-top: 8rpx; font-size: 23rpx; color: #4b5265; line-height: 1.8; }
+
+.more-button { margin-bottom: 24rpx; }
+.note-card { background: #fbfcff; }
+.note-text { display: block; margin-top: 12rpx; font-size: 23rpx; color: #5b6377; line-height: 1.8; }
+.home-button { margin-top: 8rpx; }

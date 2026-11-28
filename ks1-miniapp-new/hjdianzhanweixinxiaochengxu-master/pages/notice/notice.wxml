@@ -1,0 +1,80 @@
+<view class="page">
+    <view class="notice-hero">
+        <text class="hero-eyebrow">NOTICE CENTER · {{dateText}}</text>
+        <text class="hero-title">消息提醒</text>
+        <text class="hero-desc">{{summary.text}} · 当前角色 {{roleName}}</text>
+        <view class="hero-stats">
+            <view class="hero-stat">
+                <text class="hero-stat-value">{{summary.total}}</text>
+                <text class="hero-stat-label">今日提醒</text>
+            </view>
+            <view class="hero-stat">
+                <text class="hero-stat-value">{{summary.unread}}</text>
+                <text class="hero-stat-label">未读</text>
+            </view>
+            <view class="hero-stat">
+                <text class="hero-stat-value">{{summary.urgent}}</text>
+                <text class="hero-stat-label">优先处理</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="summary-card">
+        <view class="summary-copy">
+            <text class="summary-title">今日待办</text>
+            <text class="summary-text">每日练习、周考、补考与考核结果按当前完成状态自动更新，处理完即消失。</text>
+        </view>
+        <button class="summary-button" size="mini" disabled="{{!hasUnread}}" bindtap="markAll">全部已读</button>
+    </view>
+
+    <view class="section-head">
+        <text class="section-title">提醒列表</text>
+        <text class="section-sub">{{list.length}} 条</text>
+    </view>
+
+    <view class="card notice-card {{item.read ? 'notice-card-read' : ''}}" wx:for="{{list}}" wx:key="id">
+        <view class="notice-top">
+            <view class="notice-icon notice-icon-{{item.tone}}">{{item.icon}}</view>
+            <view class="notice-head">
+                <view class="notice-tags">
+                    <text class="notice-type">{{item.typeLabel}}</text>
+                    <text class="notice-level notice-level-{{item.levelTone}}">{{item.levelText}}</text>
+                    <text class="notice-read" wx:if="{{item.read}}">已读</text>
+                </view>
+                <text class="notice-title">{{item.title}}</text>
+            </view>
+        </view>
+        <text class="notice-body">{{item.body}}</text>
+        <text class="notice-time">{{item.timeText}}</text>
+        <view class="notice-actions">
+            <button class="notice-primary" size="mini" data-id="{{item.id}}" data-url="{{item.url}}" bindtap="openNotice">{{item.actionText}}</button>
+            <text class="notice-link" wx:if="{{!item.read}}" data-id="{{item.id}}" bindtap="markOne">标记已读</text>
+        </view>
+    </view>
+
+    <view class="empty" wx:if="{{list.length === 0}}">
+        <text class="empty-icon">✓</text>
+        <text class="empty-title">今日暂无待办</text>
+        <text class="empty-desc">每日练习与本周周考都已完成，保持住。</text>
+    </view>
+
+    <view class="section-head" wx:if="{{canManageNotice}}">
+        <text class="section-title">管理员通知</text>
+        <text class="section-sub">部门管理员及以上</text>
+    </view>
+    <view class="card" wx:if="{{canManageNotice}}">
+        <text class="block-title">生成并转发今日通知文案</text>
+        <text class="block-desc">汇总每日练习、周考与补考状态，一键复制到剪贴板，可发到部门群提醒全员，避免漏学漏考。</text>
+        <button class="btn-primary copy-button" bindtap="copyBroadcast">复制今日通知文案</button>
+    </view>
+
+    <view class="card push-card">
+        <text class="block-title">关于微信推送</text>
+        <text class="push-note">{{pushNote}}</text>
+    </view>
+
+    <view class="foot-row">
+        <button class="btn-plain foot-button" bindtap="goOffline">离线题库</button>
+        <button class="btn-primary foot-button" bindtap="goHome">返回首页</button>
+    </view>
+</view>

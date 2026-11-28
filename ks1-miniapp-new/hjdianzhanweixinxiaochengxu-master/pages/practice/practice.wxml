@@ -1,0 +1,97 @@
+<view class="page">
+    <view class="practice-head">
+        <view class="head-top">
+            <view class="head-title-wrap">
+                <text class="head-eyebrow">逐题练习 · 第 {{round}} 轮</text>
+                <text class="head-title">{{title}}</text>
+                <text class="head-sub">{{subtitle}}</text>
+            </view>
+            <text class="head-count">{{answeredCount}}/{{questionCount}}</text>
+        </view>
+        <view class="progress-track">
+            <view class="progress-bar" style="width:{{progressPercent}}%"></view>
+        </view>
+        <view class="head-stats">
+            <text>已刷 {{answeredCount}} 题</text>
+            <text>答对 {{correctCount}}</text>
+            <text>答错 {{wrongCount}}</text>
+            <text>正确率 {{accuracy}}%</text>
+        </view>
+        <text class="head-note">逐题练习 · 选择后立即出答案与解析 · 进度自动保存 · 可随时续刷</text>
+    </view>
+
+    <view class="card question-card" wx:if="{{currentQuestion}}">
+        <view class="q-top">
+            <view class="q-tags">
+                <text class="tag">{{typeLabel}}</text>
+                <text class="q-number">第 {{currentNumber}} / {{questionCount}} 题</text>
+            </view>
+            <text class="fav-btn {{favorited ? 'fav-on' : ''}}" bindtap="favoriteTap">{{favorited ? '★ 已收藏' : '☆ 收藏'}}</text>
+        </view>
+        <text class="point-tag">{{pointText}}</text>
+        <text class="q-stem">{{currentQuestion.stem}}</text>
+
+        <view class="option-list">
+            <view class="{{item.className}}" wx:for="{{currentQuestion.options}}" wx:key="key" data-key="{{item.key}}" bindtap="chooseOption">
+                <text class="option-key">{{item.key}}</text>
+                <text class="option-text">{{item.text}}</text>
+            </view>
+        </view>
+
+        <view class="multiple-actions" wx:if="{{multipleHint && !hasAnswer}}">
+            <text class="multiple-hint">多选题，选完后点「确认答案」</text>
+            <button class="btn-primary confirm-button" wx:if="{{showConfirm}}" bindtap="confirmMultiple">确认答案</button>
+        </view>
+
+        <view class="{{feedbackClassName}}" wx:if="{{hasAnswer}}">
+            <text class="feedback-title">{{feedbackTitle}}</text>
+            <view class="answer-row">
+                <text class="answer-label">你的答案</text>
+                <text class="answer-value {{isCorrect ? 'answer-value-right' : 'answer-value-wrong'}}">{{yourAnswerText}}</text>
+            </view>
+            <view class="answer-row">
+                <text class="answer-label">标准答案</text>
+                <text class="answer-value answer-value-right">{{rightAnswerText}}</text>
+            </view>
+            <view class="explain-box">
+                <text class="explain-label">专业解析 · 考点</text>
+                <text class="explain-text">{{explanationText}}</text>
+            </view>
+            <text class="redo-button" bindtap="redoCurrent">↻ 重做本题</text>
+        </view>
+    </view>
+
+    <view class="nav-row">
+        <button class="btn-plain nav-button" disabled="{{!canPrev}}" bindtap="prevQuestion">上一题</button>
+        <button class="btn-ghost nav-button" bindtap="toggleCard">题目列表</button>
+        <button class="btn-primary nav-button" disabled="{{!canNext}}" bindtap="nextQuestion">下一题</button>
+    </view>
+
+    <view class="sub-actions">
+        <text bindtap="restart">↻ 重开本轮</text>
+        <text bindtap="goCollection">我的题集（本轮错题 {{wrongCount}}）</text>
+        <text bindtap="goHome">全部题库 ›</text>
+    </view>
+
+    <view class="card finish-card" wx:if="{{finished}}">
+        <text class="finish-title">{{scopeLabel}}已全部刷完</text>
+        <text class="finish-summary">{{summaryText}}</text>
+        <text class="finish-tip">错题已自动归入「我的题集」，可以只刷错题，也可重新开始本轮练习。</text>
+        <view class="finish-actions">
+            <button class="btn-primary finish-button" wx:if="{{wrongCount > 0}}" bindtap="practiceWrongOnly">只刷错题（{{wrongCount}}）</button>
+            <button class="btn-ghost finish-button" bindtap="restart">重新开始</button>
+            <button class="btn-plain finish-button" bindtap="goHome">返回首页</button>
+        </view>
+    </view>
+
+    <view class="sheet-mask" wx:if="{{cardVisible}}" bindtap="closeCard">
+        <view class="sheet" catchtap="noop">
+            <text class="sheet-title">题目列表 · 已刷 {{answeredCount}}/{{questionCount}}</text>
+            <text class="sheet-legend">绿色答对 · 红色答错 · 灰色未刷</text>
+            <view class="sheet-grid">
+                <view class="{{item.className}}" wx:for="{{cardList}}" wx:key="number" data-index="{{item.index}}" bindtap="jumpTo">{{item.number}}</view>
+            </view>
+            <button class="btn-plain sheet-close" bindtap="closeCard">关闭</button>
+        </view>
+    </view>
+</view>

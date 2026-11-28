@@ -1,0 +1,25 @@
+<view class="page login-page">
+    <view class="login-hero">
+        <text class="login-eyebrow">ONLINE EXAM · 电站运维练题</text>
+        <text class="login-title">账号登录</text>
+        <text class="login-desc">登录后即可参加每日必练、周考与题库练习，成绩与错题自动同步到后端。</text>
+    </view>
+
+    <view class="card login-card">
+        <view class="field">
+            <text class="field-label">账号</text>
+            <input class="field-input" type="text" placeholder="请输入账号" value="{{username}}" bindinput="onUsernameInput" />
+        </view>
+        <view class="field">
+            <text class="field-label">密码</text>
+            <input class="field-input" password placeholder="请输入密码" value="{{password}}" bindinput="onPasswordInput" />
+        </view>
+        <text class="login-tip" wx:if="{{tip}}">{{tip}}</text>
+        <button class="btn-primary login-button" loading="{{loading}}" bindtap="submit">登录</button>
+    </view>
+
+    <view class="login-note">
+        <text>账号由超级管理员在后台创建；忘记密码请联系管理员重置。</text>
+        <text>接口地址在 utils/config.js 中配置。</text>
+    </view>
+</view>

@@ -77,4 +77,10 @@ public class StudentController {
     public ApiResult<StatDtos.StudentStat> stat() {
         return ApiResult.ok(statService.studentStat(UserContext.userId()));
     }
+
+    /** 个人学习看板：近 7 日答题趋势与薄弱题库 */
+    @GetMapping("/stat/trend")
+    public ApiResult<StatDtos.StudentTrend> trend() {
+        return ApiResult.ok(statService.studentTrend(UserContext.userId()));
+    }
 }

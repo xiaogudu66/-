@@ -1,0 +1,74 @@
+<view class="page exam-page">
+    <view class="top-card">
+        <view class="top-row">
+            <text class="top-title">{{paperTitle}}</text>
+            <text class="timer {{timeWarning ? 'timer-warning' : ''}}">{{timeText}}</text>
+        </view>
+        <view class="progress-track">
+            <view class="progress-fill" style="width:{{progressPercent}}%"></view>
+        </view>
+        <view class="top-meta">
+            <text>第 {{currentNumber}} / {{questionCount}} 题</text>
+            <text>已答 {{answeredCount}} 题</text>
+        </view>
+        <text class="mode-hint" wx:if="{{modeHint}}">{{modeHint}}</text>
+    </view>
+
+    <view class="weekly-bar" wx:if="{{isWeekly}}">
+        <text class="weekly-bar-title">正式考核 · 防作弊已开启</text>
+        <text class="weekly-bar-text">{{antiCheatText}}；离开页面会二次确认，时间到或违规超限将自动交卷。交卷即自动阅卷、实时出分。</text>
+    </view>
+
+    <view class="card question-card" wx:if="{{currentQuestion}}">
+        <view class="question-head">
+            <view class="question-tags">
+                <text class="tag">{{typeLabel}}</text>
+                <text class="point-tag" wx:if="{{currentQuestion.point}}">{{currentQuestion.topicLabel}} · {{currentQuestion.point}}</text>
+            </view>
+            <text class="fav-btn {{favorited ? 'fav-on' : ''}}" bindtap="favoriteTap">{{favorited ? '★ 已收藏' : '☆ 收藏'}}</text>
+        </view>
+        <text class="question-stem">{{currentQuestion.stem}}</text>
+        <text class="question-hint" wx:if="{{multipleHint}}">多选题：可选多个选项，漏选或错选均不得分</text>
+        <view class="option-list">
+            <view
+                class="option {{item.selected ? 'option-selected' : ''}}"
+                wx:for="{{currentQuestion.options}}"
+                wx:key="key"
+                data-key="{{item.key}}"
+                bindtap="chooseOption"
+            >
+                <text class="option-key">{{item.key}}</text>
+                <text class="option-text">{{item.text}}</text>
+                <text class="option-mark" wx:if="{{item.selected}}">✓</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="action-row">
+        <button class="btn-plain prev-button" bindtap="prevQuestion" disabled="{{currentIndex === 0}}">上一题</button>
+        <button class="btn-plain card-button" bindtap="toggleCard">答题卡</button>
+        <button class="btn-plain next-button" wx:if="{{currentIndex < questionCount - 1}}" bindtap="nextQuestion">下一题</button>
+        <button class="btn-primary submit-button" wx:else bindtap="submitTap">交卷</button>
+    </view>
+
+    <view class="footnote">交卷后即时显示标准答案与专业解析；错题与收藏题自动归入个人题集。</view>
+
+    <view class="mask" wx:if="{{cardVisible}}" bindtap="closeCard">
+        <view class="sheet" catchtap="noop">
+            <view class="sheet-head">
+                <text class="sheet-title">答题卡</text>
+                <text class="sheet-sub">已答 {{answeredCount}} / {{questionCount}}</text>
+            </view>
+            <view class="sheet-grid">
+                <view
+                    class="sheet-item {{item.active ? 'sheet-item-active' : ''}} {{item.answered ? 'sheet-item-done' : ''}}"
+                    wx:for="{{cardList}}"
+                    wx:key="index"
+                    data-index="{{item.index}}"
+                    bindtap="jumpTo"
+                >{{item.number}}</view>
+            </view>
+            <button class="btn-ghost sheet-submit" bindtap="submitTap">交卷并查看解析</button>
+        </view>
+    </view>
+</view>

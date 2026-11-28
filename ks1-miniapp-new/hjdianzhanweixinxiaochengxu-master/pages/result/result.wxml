@@ -1,0 +1,94 @@
+<view class="page">
+    <view class="empty" wx:if="{{!found}}">
+        <text class="empty-icon">!</text>
+        <text class="empty-title">找不到这次考试记录</text>
+        <text class="empty-desc">记录可能已被清除，回到首页重新考试吧。</text>
+        <button class="btn-primary empty-button" bindtap="goHome">返回首页</button>
+    </view>
+
+    <block wx:else>
+        <view class="score-card">
+            <text class="score-label">{{paperTitle}} · 本次成绩</text>
+            <view class="score-value-wrap">
+                <text class="score-value">{{score}}</text>
+                <text class="score-total">/ {{totalScore}}</text>
+            </view>
+            <text class="score-tip" wx:if="{{isWeekly}}">{{passText}}</text>
+            <text class="score-tip" wx:elif="{{score >= totalScore * 0.9}}">太棒了，几乎全对！</text>
+            <text class="score-tip" wx:elif="{{score >= totalScore * 0.6}}">不错，再把错题过一遍就更稳了。</text>
+            <text class="score-tip" wx:else>别急，先看解析，错题本已经帮你收好了。</text>
+            <text class="auto-tip" wx:if="{{autoSubmitted}}">考试时间结束，系统已自动交卷</text>
+            <view class="score-grid">
+                <view class="score-item">
+                    <text class="score-item-value">{{correctCount}}/{{questionCount}}</text>
+                    <text class="score-item-label">答对题数</text>
+                </view>
+                <view class="score-item">
+                    <text class="score-item-value">{{accuracy}}%</text>
+                    <text class="score-item-label">正确率</text>
+                </view>
+                <view class="score-item">
+                    <text class="score-item-value">{{durationText}}</text>
+                    <text class="score-item-label">用时</text>
+                </view>
+            </view>
+            <text class="score-date">{{dateText}}</text>
+        </view>
+
+        <view class="weekly-result" wx:if="{{isWeekly}}">
+            <text class="weekly-result-title">周考结论 · 合格线 {{passScore}} 分</text>
+            <text class="weekly-result-text">{{weeklyStatusText}}</text>
+            <text class="weekly-result-text">防作弊记录：切屏 {{violations}} / {{switchLimit}} 次{{violationText}}</text>
+            <text class="weekly-result-warn" wx:if="{{recordNotice}}">{{recordNotice}}</text>
+        </view>
+
+        <view class="instant-tip">交卷即出标准答案与专业解析；答错的题已自动归入错题本，点击星标可收藏。日常练习请到首页各题库「全部刷题」，逐题即时反馈。</view>
+
+        <view class="section-head">
+            <text class="section-title">逐题解析</text>
+            <text class="section-sub">{{wrongCount}} 题答错</text>
+        </view>
+
+        <view class="filter-row">
+            <view class="filter-item {{filter === 'all' ? 'filter-active' : ''}}" data-value="all" bindtap="filterTap">全部 {{questionCount}} 题</view>
+            <view class="filter-item {{filter === 'wrong' ? 'filter-active' : ''}}" data-value="wrong" bindtap="filterTap">只看错题 {{wrongCount}} 题</view>
+        </view>
+
+        <view class="card detail-card" wx:for="{{visibleDetails}}" wx:key="questionId" wx:for-item="detail">
+            <view class="detail-head">
+                <view class="detail-tags">
+                    <text class="tag {{detail.correct ? '' : 'tag-wrong'}}">{{detail.correct ? '答对' : '答错'}}</text>
+                    <text class="point-tag">第 {{detail.number}} 题 · {{detail.pointText}}</text>
+                </view>
+                <text class="fav-btn {{detail.favorited ? 'fav-on' : ''}}" data-id="{{detail.questionId}}" bindtap="favoriteTap">{{detail.favorited ? '★ 已收藏' : '☆ 收藏'}}</text>
+            </view>
+            <text class="detail-stem">{{detail.question.stem}}</text>
+            <view class="answer-row">
+                <text class="answer-label">你的答案</text>
+                <text class="answer-value {{detail.correct ? '' : 'answer-value-wrong'}}">{{detail.yourAnswerText}}</text>
+            </view>
+            <view class="answer-row">
+                <text class="answer-label">标准答案</text>
+                <text class="answer-value answer-value-right">{{detail.rightAnswerText}}</text>
+            </view>
+            <view class="explain-box">
+                <text class="explain-label">专业解析 · 考点</text>
+                <text class="explain-text">{{detail.explanationText}}</text>
+            </view>
+        </view>
+
+        <view class="empty-small" wx:if="{{visibleDetails.length === 0}}">本次全部答对，没有错题需要单独查看。</view>
+
+        <view class="result-actions">
+            <button class="btn-primary" wx:if="{{isWeekly && canRetake}}" bindtap="goRetake">参加当日补考（1 次机会）</button>
+            <button class="btn-primary" wx:elif="{{isWeekly}}" bindtap="goWeekly">查看周考中心</button>
+            <button class="btn-primary" wx:else bindtap="retry">{{retryText}}</button>
+            <view class="result-actions-row">
+                <button class="btn-ghost" bindtap="goCollection">我的题集</button>
+                <button class="btn-ghost" bindtap="goRank">成绩榜</button>
+            </view>
+            <button class="btn-ghost" wx:if="{{isPaperMode}}" bindtap="goExam">再做一次模拟考试（计时计分）</button>
+            <button class="btn-plain" bindtap="goHome">返回首页</button>
+        </view>
+    </block>
+</view>

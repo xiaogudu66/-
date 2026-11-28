@@ -16,8 +16,24 @@ public final class StatDtos {
                                List<QuestionDtos.OptionView> options) {
     }
 
+    /** 收藏题列表行 */
+    public record FavoriteRow(Long id, Long questionId, String content, Integer quType, String categoryName,
+                              String analysis, LocalDateTime createdAt, List<QuestionDtos.OptionView> options) {
+    }
+
     public record StudentStat(long examCount, long recordCount, int avgScore, int bestScore,
                               long passCount, long wrongCount) {
+    }
+
+    /** 个人学习看板：最近 7 天答题量与正确率趋势、薄弱题库 */
+    public record DailyTrendRow(String day, int answerCount, int correctCount) {
+    }
+
+    public record WeakCategoryRow(Long categoryId, String categoryName, int answerCount, int wrongCount) {
+    }
+
+    /** 个人学习看板：最近 7 天趋势与薄弱题库 */
+    public record StudentTrend(List<DailyTrendRow> trend, List<WeakCategoryRow> weakCategories) {
     }
 
     public record AdminStat(long userCount, long questionCount, long paperCount, long examCount,

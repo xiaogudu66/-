@@ -38,7 +38,10 @@
           <view class="text">{{opt.text}}</view>
         </view>
       </view>
-      <view class="answer-line">我的答案：{{item.myAnswer}} · 正确答案：{{item.rightAnswer}}</view>
+      <view class="row between" style="margin-top:12rpx">
+        <view class="answer-line" style="margin:0;flex:1">我的答案：{{item.myAnswer}} · 正确答案：{{item.rightAnswer}}</view>
+        <button wx:if="{{!admin}}" class="btn small {{item.favorited ? 'gray' : 'ghost'}}" data-qi="{{index}}" bindtap="toggleFavorite">{{item.favorited ? '已收藏' : '收藏'}}</button>
+      </view>
       <view class="analysis" wx:if="{{item.analysis}}">解析：{{item.analysis}}</view>
     </view>
   </block>

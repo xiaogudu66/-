@@ -73,6 +73,10 @@ public final class Entities {
         private Integer quType;
         private String content;
         private String analysis;
+        /** 难度：1简单 2中等 3困难 */
+        private Integer difficulty;
+        /** 考点标签，多个用逗号分隔 */
+        private String tags;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
     }
@@ -153,6 +157,8 @@ public final class Entities {
         private LocalDateTime startedAt;
         private LocalDateTime submittedAt;
         private Integer costSeconds;
+        /** 答题过程中离开页面的次数（防作弊记录） */
+        private Integer switchCount;
     }
 
     /** 作答明细 */
@@ -219,6 +225,56 @@ public final class Entities {
         private Long categoryId;
         private Integer questionCount;
         private Integer sortNo;
+        private LocalDateTime createdAt;
+    }
+
+    /** 收藏题 */
+    @Data
+    @TableName("t_favorite")
+    public static class Favorite {
+        @TableId(type = IdType.AUTO)
+        private Long id;
+        private Long userId;
+        private Long questionId;
+        private LocalDateTime createdAt;
+    }
+
+    /** 系统规则配置（键值对，覆盖 application.yml 中的默认值） */
+    @Data
+    @TableName("t_system_config")
+    public static class SystemConfig {
+        @TableId(type = IdType.INPUT)
+        private String configKey;
+        private String configValue;
+        private String remark;
+        private LocalDateTime updatedAt;
+    }
+
+    /** 后台操作日志 */
+    @Data
+    @TableName("t_operation_log")
+    public static class OperationLog {
+        @TableId(type = IdType.AUTO)
+        private Long id;
+        private Long userId;
+        private String userName;
+        private String action;
+        private String detail;
+        private LocalDateTime createdAt;
+    }
+
+    /** 通知公告 */
+    @Data
+    @TableName("t_notice")
+    public static class Notice {
+        @TableId(type = IdType.AUTO)
+        private Long id;
+        private String title;
+        private String content;
+        private Long publisherId;
+        private String publisherName;
+        /** 1已发布 0草稿 */
+        private Integer status;
         private LocalDateTime createdAt;
     }
 }

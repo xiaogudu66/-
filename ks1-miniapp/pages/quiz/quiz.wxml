@@ -20,7 +20,7 @@
         </view>
         <view>
           <view class="score-big" style="color:#a66a12">{{wrongResult.remainWrong}}</view>
-          <view class="muted small">错题本剩余</view>
+          <view class="muted small">{{remainLabel}}</view>
         </view>
       </view>
     </view>
@@ -49,6 +49,7 @@
       </view>
       <view class="muted small" style="margin-top:6rpx">
         共 {{totalCount}} 题 · 已答 {{answeredCount}} 题 · 总分 {{totalScore}} 分
+        <text wx:if="{{mode === 'exam' && switchCount > 0}}" style="color:#c0392b"> · 切屏 {{switchCount}} 次</text>
       </view>
     </view>
 

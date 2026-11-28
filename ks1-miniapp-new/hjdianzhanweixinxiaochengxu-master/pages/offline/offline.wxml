@@ -1,0 +1,89 @@
+<view class="page">
+    <view class="offline-hero">
+        <text class="hero-eyebrow">OFFLINE BANK · 无网可用</text>
+        <text class="hero-title">离线题库</text>
+        <text class="hero-desc">六类题库全文从服务器同步后缓存到本机，现场网络不佳也能查题、看标准答案与专业解析。</text>
+        <view class="network-row">
+            <text class="network-dot {{networkOff ? 'network-dot-off' : ''}}"></text>
+            <text class="network-text">当前网络：{{networkText}} · {{networkOff ? '离线浏览模式' : '在线'}}</text>
+        </view>
+    </view>
+
+    <view class="card status-card">
+        <view class="status-top">
+            <text class="block-title">{{stats.statusText}}</text>
+            <text class="status-tag {{stats.isLatest ? 'status-tag-ok' : ''}}">{{stats.cached ? (stats.isLatest ? '已就绪' : '待更新') : '未缓存'}}</text>
+        </view>
+        <text class="status-line">覆盖：{{stats.coverageText}}</text>
+        <text class="status-line">缓存时间：{{stats.cachedAtText}} · 本机占用约 {{stats.sizeKB}} KB</text>
+        <text class="status-line">版本签名：{{stats.signature}}</text>
+        <view class="status-actions">
+            <button class="btn-primary status-button" bindtap="refreshCache">重新缓存</button>
+            <button class="btn-plain status-button" wx:if="{{canManageCache}}" bindtap="clearCache">清除缓存</button>
+        </view>
+        <text class="status-note">所有人可浏览与复制题目；清除缓存仅部门管理员及以上可操作（当前 {{roleName}}）。</text>
+    </view>
+
+    <view class="section-head">
+        <text class="section-title">题库浏览</text>
+        <text class="section-sub">{{totalCount}} 题</text>
+    </view>
+
+    <view class="card filter-card">
+        <scroll-view class="chip-scroll" scroll-x="true">
+            <view class="chip {{activeTopic === item.id ? 'chip-active' : ''}}" wx:for="{{topics}}" wx:key="id" data-id="{{item.id}}" bindtap="onTopicTap">{{item.label}} {{item.count}}</view>
+        </scroll-view>
+        <view class="type-row">
+            <text class="chip {{activeType === item.id ? 'chip-active' : ''}}" wx:for="{{types}}" wx:key="id" data-id="{{item.id}}" bindtap="onTypeTap">{{item.label}}</text>
+        </view>
+        <view class="search-row">
+            <input class="search-input" value="{{keyword}}" placeholder="搜题干 / 考点 / 解析关键词" bindinput="onKeywordInput" bindconfirm="doSearch" />
+            <button class="search-button" size="mini" bindtap="doSearch">搜索</button>
+        </view>
+        <view class="result-row">
+            <text class="result-text">当前筛选 {{totalCount}} 题，已显示 {{list.length}} 题</text>
+            <text class="result-copy" bindtap="copyResult">复制当前结果 ›</text>
+        </view>
+    </view>
+
+    <view class="card q-card" wx:for="{{list}}" wx:key="id" data-index="{{index}}" bindtap="toggleItem">
+        <view class="q-top">
+            <text class="q-number">{{item.number}}</text>
+            <view class="q-tags">
+                <text class="tag-soft">{{item.topicLabel}}</text>
+                <text class="tag-soft">{{item.typeLabel}}</text>
+            </view>
+            <text class="q-toggle">{{item.expanded ? '收起' : '展开'}}</text>
+        </view>
+        <text class="q-point">{{item.point}}</text>
+        <text class="q-stem">{{item.stem}}</text>
+        <view wx:if="{{item.expanded}}">
+            <view class="q-options">
+                <text class="q-option" wx:for="{{item.options}}" wx:for-item="option" wx:key="*this">{{option}}</text>
+            </view>
+            <view class="answer-box">
+                <text class="answer-label">标准答案</text>
+                <text class="answer-text">{{item.answerText}}</text>
+            </view>
+            <view class="explain-box">
+                <text class="explain-label">专业解析</text>
+                <text class="explain-text">{{item.explanation}}</text>
+            </view>
+        </view>
+    </view>
+
+    <button class="btn-plain more-button" wx:if="{{hasMore}}" bindtap="loadMore">加载更多（还有 {{totalCount - list.length}} 题）</button>
+
+    <view class="empty" wx:if="{{totalCount === 0}}">
+        <text class="empty-icon">题</text>
+        <text class="empty-title">没有匹配的题目</text>
+        <text class="empty-desc">换个关键词或选择「全部题库 / 全部题型」再试。</text>
+    </view>
+
+    <view class="card note-card">
+        <text class="block-title">离线能力说明</text>
+        <text class="note-text">题库与解析由服务器统一维护，本页把全文同步到本机存储，断网时可直接检索；题库更新后点「更新缓存」或重新进入本页即可重建。复制结果可粘贴到备忘录或发给同事，便于现场传阅。</text>
+    </view>
+
+    <button class="btn-primary home-button" bindtap="goHome">返回首页</button>
+</view>

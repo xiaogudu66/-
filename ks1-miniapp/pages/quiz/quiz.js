@@ -60,6 +60,8 @@ Page({
     questions: [],
     answeredCount: 0,
     submitting: false,
+    switchCount: 0,
+    remainLabel: '错题本剩余',
     wrongResult: null,
     wrongItems: []
   },
@@ -67,18 +69,33 @@ Page({
   onLoad(options) {
     if (!api.requireLogin()) return;
     const mode = options.mode || 'exam';
-    const title = decode(options.title) || (mode === 'wrong' ? '错题重练' : '答题');
+    const defaultTitle = mode === 'wrong' ? '错题重练' : (mode === 'favorite' ? '收藏重练' : '答题');
+    const title = decode(options.title) || defaultTitle;
     this.setData({ mode: mode, title: title });
     wx.setNavigationBarTitle({ title: title });
-    if (mode === 'wrong') {
-      this.loadWrongPractice();
+    if (mode === 'wrong' || mode === 'favorite') {
+      this.loadPractice(mode);
     } else {
       this.loadExam(options.examId);
     }
   },
 
   onUnload() {
+    this.finished = true;
     this.clearTimer();
+  },
+
+  /** 防作弊：答题过程中离开页面计数，返回时提醒 */
+  onHide() {
+    if (this.data.mode !== 'exam' || this.finished || this.data.wrongResult) return;
+    if (!this.data.recordId) return;
+    this.setData({ switchCount: this.data.switchCount + 1 });
+  },
+
+  onShow() {
+    if (this.data.mode === 'exam' && this.data.switchCount > 0 && !this.finished) {
+      api.toast('检测到离开答题页 ' + this.data.switchCount + ' 次，请勿切屏');
+    }
   },
 
   loadExam(examId) {
@@ -105,17 +122,21 @@ Page({
     });
   },
 
-  loadWrongPractice() {
+  loadPractice(mode) {
     this.setData({ loading: true, error: '' });
-    api.request('/api/v1/student/wrong-book/practice?count=20').then(list => {
+    const url = mode === 'favorite'
+      ? '/api/v1/student/favorites/practice?count=20'
+      : '/api/v1/student/wrong-book/practice?count=20';
+    api.request(url).then(list => {
       const questions = normalizeQuestions(list);
       this.setData({
         questions: questions,
         totalCount: questions.length,
+        remainLabel: mode === 'favorite' ? '收藏剩余' : '错题本剩余',
         loading: false
       });
       if (!questions.length) {
-        this.setData({ error: '暂无可重练的错题' });
+        this.setData({ error: mode === 'favorite' ? '暂无可重练的收藏题' : '暂无可重练的错题' });
       }
     }).catch(err => {
       this.setData({ loading: false, error: err.message });
@@ -186,14 +207,18 @@ Page({
       questionId: q.questionId,
       answerText: q.answerText || ''
     }));
+    const payload = { answers: answers, switchCount: this.data.switchCount || 0 };
     if (!answers.length) return;
     this.clearTimer();
     this.setData({ submitting: true });
 
-    if (this.data.mode === 'wrong') {
-      api.request('/api/v1/student/wrong-book/practice/check', {
+    if (this.data.mode === 'wrong' || this.data.mode === 'favorite') {
+      const url = this.data.mode === 'favorite'
+        ? '/api/v1/student/favorites/practice/check'
+        : '/api/v1/student/wrong-book/practice/check';
+      api.request(url, {
         method: 'POST',
-        data: { answers: answers }
+        data: payload
       }).then(result => {
         const items = (result.items || []).map(item => ({
           questionId: item.questionId,
@@ -220,8 +245,9 @@ Page({
 
     api.request('/api/v1/student/records/' + this.data.recordId + '/submit', {
       method: 'POST',
-      data: { answers: answers }
+      data: payload
     }).then(() => {
+      this.finished = true;
       if (auto) api.toast('时间到，已自动交卷');
       wx.redirectTo({ url: '/pages/result/result?recordId=' + this.data.recordId });
     }).catch(err => {
@@ -231,6 +257,7 @@ Page({
   },
 
   back() {
+    this.finished = true;
     wx.navigateBack({ delta: 1 });
   }
 });

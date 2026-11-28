@@ -1,0 +1,163 @@
+<view class="page">
+    <view class="hero">
+        <view class="hero-top">
+            <text class="hero-eyebrow">QUESTION BANK · 六大题库</text>
+            <text class="hero-name" bindtap="goProfile">{{nickname}}，开始刷题吧</text>
+        </view>
+        <text class="hero-desc">六类题库全部题目逐题刷，选择即出标准答案与专业解析；进度自动保存，随时续刷。</text>
+        <text class="hero-note">连续完成 {{stats.dailyStreak}} 个工作日 · 累计练习 {{stats.dailyDone}} 天 · 题库与成绩实时来自服务器</text>
+        <view class="hero-stats">
+            <view class="hero-stat">
+                <text class="hero-stat-value">{{stats.drillAnswered}}</text>
+                <text class="hero-stat-label">已刷题目</text>
+            </view>
+            <view class="hero-stat">
+                <text class="hero-stat-value">{{stats.drillAccuracy}}%</text>
+                <text class="hero-stat-label">刷题正确率</text>
+            </view>
+            <view class="hero-stat">
+                <text class="hero-stat-value">{{stats.dailyDone}}</text>
+                <text class="hero-stat-label">练习天数</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="reminder-card {{noticeSummary.urgent > 0 ? 'reminder-card-urgent' : ''}}" bindtap="goNotice">
+        <view class="reminder-icon">铃</view>
+        <view class="reminder-copy">
+            <text class="reminder-title">消息提醒 · {{noticeSummary.unread}} 条未读</text>
+            <text class="reminder-text">{{noticeSummary.text}} · 每日练习 / 周考 / 补考</text>
+        </view>
+        <text class="reminder-arrow">›</text>
+    </view>
+
+    <view class="daily-card {{dailyInfo.done ? 'daily-card-done' : ''}}" wx:if="{{dailyInfo}}">
+        <view class="daily-top">
+            <view class="daily-title-wrap">
+                <text class="daily-eyebrow">DAILY PRACTICE · {{dailyInfo.shortDate}} {{dailyInfo.dayLabel}}</text>
+                <text class="daily-title">{{dailyInfo.titleText}}</text>
+            </view>
+            <text class="daily-badge {{dailyInfo.required ? 'daily-badge-required' : 'daily-badge-free'}}">{{dailyInfo.tagText}}</text>
+        </view>
+        <text class="daily-reason">{{dailyInfo.reason}}</text>
+        <view class="daily-meta">
+            <text>全员同卷</text>
+            <text class="meta-dot">·</text>
+            <text>每日 00:00 自动换卷</text>
+            <text class="meta-dot">·</text>
+            <text>覆盖 {{dailyInfo.topicCount}} 个考点</text>
+        </view>
+        <text class="daily-topics">{{dailyInfo.topicSummary}}</text>
+        <view class="daily-foot">
+            <text class="daily-status">{{dailyInfo.statusText}}</text>
+            <button class="daily-button" size="mini" bindtap="startDaily">{{dailyInfo.buttonText}}</button>
+        </view>
+        <text class="daily-calendar-note" wx:if="{{dailyInfo.calendarNote}}">{{dailyInfo.calendarNote}}</text>
+    </view>
+
+    <view class="force-tip" wx:if="{{mustDoFirst}}">今日为工作日，完成今日每日练习后再刷各题库；点「仍要浏览」也可直接进入。</view>
+
+    <view class="weekly-card {{weeklyInfo.isOpen ? 'weekly-card-open' : ''}}" wx:if="{{weeklyInfo}}" bindtap="goWeekly">
+        <view class="weekly-top">
+            <view class="weekly-title-wrap">
+                <text class="weekly-eyebrow">WEEKLY EXAM · {{weeklyInfo.weekLabel}}</text>
+                <text class="weekly-title">{{weeklyInfo.titleText}}</text>
+            </view>
+            <text class="weekly-badge {{weeklyInfo.isOpen ? 'weekly-badge-open' : ''}}">{{weeklyInfo.isOpen ? '今日开放' : '未开放'}}</text>
+        </view>
+        <text class="weekly-summary">{{weeklyInfo.summary}}</text>
+        <view class="weekly-meta">
+            <text>今日 {{weeklyInfo.dayLabel}}</text>
+            <text class="meta-dot">·</text>
+            <text>{{weeklyInfo.openText}}</text>
+        </view>
+        <view class="weekly-foot">
+            <text class="weekly-status">{{weeklyInfo.statusText}}</text>
+            <text class="weekly-link">{{weeklyInfo.buttonText}} ›</text>
+        </view>
+    </view>
+
+    <view class="section-head">
+        <text class="section-title">全部刷题 · 六大题库</text>
+        <text class="section-sub">{{papers.length}} 类题库 · 共 {{totalQuestionCount}} 题</text>
+    </view>
+    <view class="section-note">每类题库的全部题目逐题练习，选择后立即显示标准答案与专业解析；进度自动保存，可随时续刷或重刷。</view>
+
+    <view class="card paper-card" wx:for="{{papers}}" wx:key="id">
+        <view class="paper-head">
+            <view class="paper-title-wrap">
+                <view class="paper-title-row">
+                    <text class="paper-index">{{item.indexText}}</text>
+                    <text class="paper-title">{{item.title}}</text>
+                </view>
+                <text class="paper-subtitle">{{item.subtitle}}</text>
+            </view>
+            <text class="tag">{{item.badge}}</text>
+        </view>
+        <view class="paper-meta">
+            <text class="meta-item">全部 {{item.questionCount}} 题</text>
+            <text class="meta-dot">·</text>
+            <text class="meta-item">选择即出答案与解析</text>
+            <text class="meta-dot">·</text>
+            <text class="meta-item">进度自动保存</text>
+        </view>
+        <view class="drill-caption">
+            <text>练习进度</text>
+            <text class="drill-percent">{{item.drillPercent}}%</text>
+        </view>
+        <view class="drill-track">
+            <view class="drill-bar" style="width:{{item.drillPercent}}%"></view>
+        </view>
+        <view class="paper-foot">
+            <view class="paper-progress">
+                <text class="tag-soft">{{item.drillText}}</text>
+                <text class="drill-sub">{{item.progressText}}</text>
+            </view>
+            <view class="paper-buttons">
+                <button class="start-button" size="mini" data-id="{{item.id}}" bindtap="startDrill">{{item.drillButtonText}}</button>
+            </view>
+        </view>
+    </view>
+
+    <view class="section-head">
+        <text class="section-title">学习工具</text>
+    </view>
+    <view class="tool-row">
+        <view class="card tool-card" bindtap="goRank">
+            <text class="tool-icon">榜</text>
+            <text class="tool-title">成绩榜</text>
+            <text class="tool-desc">查看周考与练习记录</text>
+        </view>
+        <view class="card tool-card" bindtap="goWrong">
+            <text class="tool-icon">集</text>
+            <text class="tool-title">我的题集</text>
+            <text class="tool-desc">{{toolSummary}}</text>
+        </view>
+    </view>
+
+    <view class="section-head">
+        <text class="section-title">消息与离线</text>
+        <text class="section-sub">无网也能查题</text>
+    </view>
+    <view class="tool-row">
+        <view class="card tool-card" bindtap="goNotice">
+            <text class="tool-icon">铃</text>
+            <text class="tool-title">提醒中心</text>
+            <text class="tool-desc">{{noticeSummary.unread}} 条未读 · 防漏学漏考</text>
+        </view>
+        <view class="card tool-card" bindtap="goOffline">
+            <text class="tool-icon">离</text>
+            <text class="tool-title">离线题库</text>
+            <text class="tool-desc">{{offlineText}}</text>
+        </view>
+    </view>
+    <view class="card admin-entry" bindtap="goAdmin">
+        <view class="admin-entry-copy">
+            <text class="admin-entry-title">管理后台 · {{roleInfo.name}}</text>
+            <text class="admin-entry-desc">三级角色与 {{roleInfo.permissionCount}} 项权限 · 考核台账 · 提醒配置 · 系统维护</text>
+        </view>
+        <text class="admin-entry-arrow">›</text>
+    </view>
+
+    <view class="footnote">账号、成绩、错题收藏、公告与考核台账由服务器实时提供并跨设备同步；仅刷题进度与提醒已读状态保存在本机。</view>
+</view>

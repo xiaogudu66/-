@@ -1,0 +1,125 @@
+<view class="page">
+    <view class="admin-hero">
+        <text class="hero-eyebrow">ADMIN CENTER · 三级权限</text>
+        <view class="hero-top">
+            <text class="hero-title">{{roleInfo.name}}</text>
+            <text class="hero-badge">{{roleInfo.permissionCount}} 项权限</text>
+        </view>
+        <text class="hero-desc">{{roleInfo.desc}}</text>
+        <text class="hero-note">账号：{{roleInfo.username || '--'}} · 角色与权限由服务器账号决定</text>
+    </view>
+
+    <view class="guard-card" wx:if="{{!canViewLedger}}">
+        <text class="guard-title">当前为普通员工视角</text>
+        <text class="guard-text">可参加每日必练、周考与题库练习；考核台账、公告发布与系统维护需管理员或超级管理员账号登录。</text>
+    </view>
+
+    <view class="section-head">
+        <text class="section-title">权限矩阵</text>
+        <text class="section-sub">13 项操作权限</text>
+    </view>
+    <view class="card matrix-card">
+        <view class="matrix-head">
+            <text class="matrix-label">操作</text>
+            <text class="matrix-col">员工</text>
+            <text class="matrix-col">部门</text>
+            <text class="matrix-col">超管</text>
+        </view>
+        <view class="matrix-row" wx:for="{{matrix}}" wx:key="key">
+            <view class="matrix-label-wrap">
+                <text class="matrix-name">{{item.label}}</text>
+                <text class="matrix-desc">{{item.desc}}</text>
+            </view>
+            <text class="matrix-col {{item.staff ? 'matrix-yes' : 'matrix-no'}}">{{item.staff ? '✓' : '—'}}</text>
+            <text class="matrix-col {{item.dept ? 'matrix-yes' : 'matrix-no'}}">{{item.dept ? '✓' : '—'}}</text>
+            <text class="matrix-col {{item.isSuper ? 'matrix-yes' : 'matrix-no'}}">{{item.isSuper ? '✓' : '—'}}</text>
+        </view>
+    </view>
+
+    <block wx:if="{{canViewLedger}}">
+        <view class="section-head">
+            <text class="section-title">考核台账</text>
+            <text class="section-sub">服务器实时数据</text>
+        </view>
+        <view class="card">
+            <view class="ledger-grid">
+                <view class="ledger-cell"><text class="ledger-value">{{ledger.userCount}}</text><text class="ledger-label">人员总数</text></view>
+                <view class="ledger-cell"><text class="ledger-value">{{ledger.questionCount}}</text><text class="ledger-label">题库题目</text></view>
+                <view class="ledger-cell"><text class="ledger-value">{{ledger.recordCount}}</text><text class="ledger-label">作答记录</text></view>
+                <view class="ledger-cell"><text class="ledger-value">{{ledger.submittedCount}}</text><text class="ledger-label">已交卷数</text></view>
+            </view>
+            <text class="ledger-line">试卷 {{ledger.paperCount}} 套 · 考试 {{ledger.examCount}} 场 · 平均分 {{ledger.avgScore}} 分</text>
+            <text class="ledger-line">最近每日练习 {{records.length}} 场，详细参与情况见下方列表</text>
+            <button class="btn-primary ledger-button" wx:if="{{canExportData}}" bindtap="exportLedger">复制台账摘要</button>
+        </view>
+
+        <view class="section-head">
+            <text class="section-title">每日练习参与情况</text>
+            <text class="section-sub">最近 30 天</text>
+        </view>
+        <view class="card">
+            <view class="record-item" wx:for="{{records}}" wx:key="id">
+                <view class="record-top">
+                    <text class="record-title">{{item.weekText}}</text>
+                    <text class="tag">{{item.stateText}}</text>
+                </view>
+                <text class="record-reason">{{item.reason}}</text>
+                <text class="record-date">{{item.dateText}} · {{item.firstScore}} · 满分 {{item.retakeScore}}</text>
+            </view>
+            <text class="form-note" wx:if="{{!hasRecords}}">目前没有每日练习记录。</text>
+        </view>
+
+        <view class="section-head">
+            <text class="section-title">提醒与离线</text>
+            <text class="section-sub">部门管理员及以上</text>
+        </view>
+        <view class="card">
+            <text class="ledger-line">离线题库：{{offlineStats.statusText}} · {{offlineStats.coverageText}}</text>
+            <view class="action-row">
+                <button class="action-button" size="mini" wx:if="{{canManageNotice}}" bindtap="copyBroadcast">复制通知文案</button>
+                <button class="action-button" size="mini" bindtap="goNotice">提醒中心</button>
+                <button class="action-button" size="mini" wx:if="{{canManageCache}}" bindtap="refreshCache">更新缓存</button>
+                <button class="action-button" size="mini" bindtap="goOffline">离线题库</button>
+            </view>
+        </view>
+
+    </block>
+
+    <block wx:if="{{canManageSystem}}">
+        <view class="section-head">
+            <text class="section-title">系统维护</text>
+            <text class="section-sub">超级管理员</text>
+        </view>
+        <view class="card">
+            <text class="block-title">修改登录密码</text>
+            <text class="form-note">密码由服务器校验，修改后下次登录请使用新密码。</text>
+            <view class="form-row"><input class="form-input" password="true" value="{{pinOldDraft}}" placeholder="原密码" bindinput="onPinOldInput" /></view>
+            <view class="form-row"><input class="form-input" password="true" value="{{pinNewDraft}}" placeholder="新密码（至少 6 位）" bindinput="onPinNewInput" /></view>
+            <button class="btn-ghost system-button" bindtap="savePin">保存新密码</button>
+            <view class="divider"></view>
+            <text class="block-title">本机缓存</text>
+            <text class="form-note">退出登录会清除本机刷题进度与提醒已读状态，服务器上的成绩、错题与收藏不受影响。</text>
+            <view class="action-row">
+                <button class="action-button action-danger" size="mini" bindtap="factoryReset">退出登录</button>
+            </view>
+        </view>
+    </block>
+
+    <view class="section-head" wx:if="{{canViewLedger}}">
+        <text class="section-title">操作审计</text>
+        <text class="section-sub">最近 12 条</text>
+    </view>
+    <view class="card" wx:if="{{canViewLedger}}">
+        <view class="audit-item" wx:for="{{auditList}}" wx:key="id">
+            <text class="audit-title">{{item.action}} · {{item.role}}</text>
+            <text class="audit-detail">{{item.detail}} · {{item.nickname}} · {{item.timeText}}</text>
+        </view>
+        <text class="form-note" wx:if="{{!hasAudit}}">暂无操作记录。</text>
+    </view>
+
+    <view class="boundary-card">
+        <text class="boundary-text">数据来源：登录账号、成绩、错题本、收藏夹、公告、规则与操作日志全部由服务器提供并按账号隔离；小程序仅缓存刷题进度与提醒已读状态。</text>
+    </view>
+
+    <button class="btn-primary home-button" bindtap="goHome">返回首页</button>
+</view>

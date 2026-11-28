@@ -1,0 +1,93 @@
+<view class="page">
+    <view class="hero-card">
+        <text class="hero-eyebrow">WEEKLY EXAM · {{weekLabel}}</text>
+        <view class="hero-top">
+            <text class="hero-title">{{titleText}}</text>
+            <text class="hero-badge">{{statusTag}}</text>
+        </view>
+        <text class="hero-desc">{{headline}}</text>
+        <view class="hero-meta">
+            <text>今日 {{dayLabel}}</text>
+            <text>{{openText}}</text>
+        </view>
+        <view class="hero-status">
+            <text class="hero-status-text">{{statusText}}</text>
+            <text class="hero-score">首考 {{firstText}} · 补考 {{retakeText}}</text>
+        </view>
+        <button class="hero-button {{isOpen ? '' : 'hero-button-off'}}" bindtap="startTap">{{buttonText}}</button>
+        <text class="hero-note">周考成绩由服务器记录：首考不合格当日可补考 1 次，补考仍不合格将记入考核台账。</text>
+    </view>
+
+    <view class="section-head">
+        <text class="section-title">组卷结构</text>
+        <text class="section-sub">预设比例 · 全员同卷</text>
+    </view>
+    <view class="card">
+        <view class="ratio-row" wx:for="{{ratio}}" wx:key="topic">
+            <text class="ratio-label">{{item.label}}</text>
+            <view class="ratio-track">
+                <view class="ratio-fill" style="width:{{item.percent}}"></view>
+            </view>
+            <text class="ratio-value">{{item.count}} 题 · {{item.percent}}</text>
+        </view>
+        <view class="divider"></view>
+        <text class="ratio-note">{{ratioNote}}</text>
+        <text class="ratio-note">{{typeSummary}}</text>
+        <text class="ratio-note">试卷由服务器按规则统一组卷，全员同卷；补考沿用同一份试卷。</text>
+    </view>
+
+    <view class="section-head">
+        <text class="section-title">考核规则</text>
+        <text class="section-sub">模拟正式考场</text>
+    </view>
+    <view class="card rule-card">
+        <view class="rule-item" wx:for="{{rules}}" wx:key="no">
+            <text class="rule-no">{{item.no}}</text>
+            <view class="rule-copy">
+                <text class="rule-title">{{item.title}}</text>
+                <text class="rule-text">{{item.text}}</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="section-head">
+        <text class="section-title">历次周考</text>
+        <text class="section-sub">参加 {{stats.participated}} 次 · 合格 {{stats.passed}} 次</text>
+    </view>
+    <view class="card history-card" wx:for="{{history}}" wx:key="weekKey" data-id="{{item.retakeRecordId || item.firstRecordId}}" bindtap="openRecord">
+        <view class="history-top">
+            <text class="history-title">{{item.weekText}}</text>
+            <text class="tag {{item.isFailed ? 'tag-failed' : ''}}">{{item.statusTag}}</text>
+        </view>
+        <text class="history-status">{{item.statusText}}</text>
+        <view class="history-scores">
+            <text>首考 {{item.firstText}}</text>
+            <text>补考 {{item.retakeText}}</text>
+            <text class="history-link">查看成绩 ›</text>
+        </view>
+    </view>
+    <view class="empty-small" wx:if="{{history.length === 0}}">暂无周考记录，本周日开放后可参加。</view>
+
+    <view class="section-head">
+        <text class="section-title">不合格记录</text>
+        <text class="section-sub">共 {{stats.failures}} 条 · 待处理 {{stats.pendingHandle}} 条</text>
+    </view>
+    <view class="notice">首次不合格先记为待补考；补考合格自动消除，补考仍不合格或当日未参加补考，则记入不合格台账。成绩与台账均存储在服务器，可在管理后台查看（当前角色：{{roleName}}）。</view>
+    <view class="card record-card" wx:for="{{records}}" wx:key="id">
+        <view class="record-top">
+            <text class="record-title">{{item.weekText}} · {{item.nickname}}</text>
+            <text class="tag {{item.state === 'recorded' ? 'tag-failed' : ''}}">{{item.stateText}}</text>
+        </view>
+        <text class="record-reason">{{item.reason}}</text>
+        <text class="record-date">{{item.dateText}} · 首考 {{item.firstScore}} · 补考 {{item.retakeScore}}</text>
+    </view>
+    <view class="empty-small" wx:if="{{!hasRecords}}">目前没有不合格记录，保持住。</view>
+    <view class="record-tools" wx:if="{{canViewLedger || canHandleLedger}}">
+        <button class="btn-plain record-tool-button" bindtap="goAdmin">管理后台处置台账 ›</button>
+    </view>
+
+    <view class="foot-row">
+        <button class="btn-plain foot-button" bindtap="goNotice">消息提醒</button>
+        <button class="btn-primary foot-button" bindtap="goHome">返回首页</button>
+    </view>
+</view>

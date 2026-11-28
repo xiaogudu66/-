@@ -6,6 +6,11 @@ CREATE DATABASE IF NOT EXISTS ks1_exam DEFAULT CHARACTER SET utf8mb4 COLLATE utf
 USE ks1_exam;
 
 DROP TABLE IF EXISTS t_exam_answer;
+DROP TABLE IF EXISTS t_favorite;
+DROP TABLE IF EXISTS t_operation_log;
+DROP TABLE IF EXISTS t_notice;
+DROP TABLE IF EXISTS t_system_config;
+DROP TABLE IF EXISTS t_weekly_config;
 DROP TABLE IF EXISTS t_wrong_book;
 DROP TABLE IF EXISTS t_daily_practice;
 DROP TABLE IF EXISTS t_holiday;
@@ -65,6 +70,8 @@ CREATE TABLE t_question (
     qu_type     TINYINT  NOT NULL COMMENT '1单选 2多选 3判断',
     content     TEXT     NOT NULL COMMENT '题干',
     analysis    TEXT     NULL COMMENT '解析',
+    difficulty  TINYINT  NOT NULL DEFAULT 2 COMMENT '难度：1简单 2中等 3困难',
+    tags        VARCHAR(200) NULL COMMENT '考点标签，多个用逗号分隔',
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -136,6 +143,7 @@ CREATE TABLE t_exam_record (
     started_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '开始答题时间',
     submitted_at DATETIME NULL COMMENT '交卷时间',
     cost_seconds INT      NOT NULL DEFAULT 0 COMMENT '用时(秒)',
+    switch_count INT      NOT NULL DEFAULT 0 COMMENT '答题过程切屏次数',
     PRIMARY KEY (id),
     KEY idx_record_exam_user (exam_id, user_id)
 ) ENGINE = InnoDB COMMENT ='考试记录';
@@ -202,17 +210,64 @@ CREATE TABLE t_weekly_config (
     UNIQUE KEY uk_weekly_category (category_id)
 ) ENGINE = InnoDB COMMENT ='周考组卷配置';
 
+-- 收藏夹
+CREATE TABLE t_favorite (
+    id          BIGINT   NOT NULL AUTO_INCREMENT COMMENT '主键',
+    user_id     BIGINT   NOT NULL COMMENT '用户',
+    question_id BIGINT   NOT NULL COMMENT '题目',
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_favorite_user_question (user_id, question_id)
+) ENGINE = InnoDB COMMENT ='收藏夹';
+
+-- 规则配置（覆盖 application.yml 默认值）
+CREATE TABLE t_system_config (
+    config_key   VARCHAR(64)  NOT NULL COMMENT '配置键',
+    config_value VARCHAR(255) NULL COMMENT '配置值',
+    remark       VARCHAR(255) NULL COMMENT '说明',
+    updated_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (config_key)
+) ENGINE = InnoDB COMMENT ='规则配置';
+
+-- 后台操作日志
+CREATE TABLE t_operation_log (
+    id         BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    user_id    BIGINT       NULL COMMENT '操作人',
+    user_name  VARCHAR(50)  NULL COMMENT '操作人姓名',
+    action     VARCHAR(64)  NOT NULL COMMENT '操作类型',
+    detail     VARCHAR(500) NULL COMMENT '操作详情',
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_operation_log_created (created_at)
+) ENGINE = InnoDB COMMENT ='操作日志';
+
+-- 通知公告
+CREATE TABLE t_notice (
+    id             BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    title          VARCHAR(100) NOT NULL COMMENT '标题',
+    content        TEXT         NOT NULL COMMENT '内容',
+    publisher_id   BIGINT       NULL COMMENT '发布人',
+    publisher_name VARCHAR(50)  NULL COMMENT '发布人姓名',
+    status         TINYINT      NOT NULL DEFAULT 1 COMMENT '1已发布 0草稿',
+    created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_notice_status (status)
+) ENGINE = InnoDB COMMENT ='通知公告';
+
 -- ---------------- 基础数据 ----------------
 INSERT INTO t_dept (dept_name, parent_id, sort_no) VALUES ('运维部', 0, 1), ('安全生产部', 0, 2);
 
 INSERT INTO t_category (category_name, sort_no, remark) VALUES
-('安全用电', 1, '触电急救与用电常识'),
-('高处作业', 2, '登高与防坠落'),
-('消防应急', 3, '灭火与疏散');
+('高压作业证题库', 1, '高压电气作业取证考点'),
+('低压作业证题库', 2, '低压电气作业取证考点'),
+('安全生产通用题库', 3, '安全生产法律法规与通用常识'),
+('省调度证题库', 4, '电网调度规程与指令执行'),
+('登高作业证题库', 5, '高处作业与防坠落'),
+('两个细则考核事项题库', 6, '并网运行管理与辅助服务考核');
 
 -- 演示题目（内容为本系统自编，不含第三方题库）
 INSERT INTO t_question (category_id, qu_type, content, analysis) VALUES
-(1, 1, '发现有人触电时，首先应当怎么做？', '救护前必须先脱离电源，避免施救者一同触电。');
+(3, 1, '发现有人触电时，首先应当怎么做？', '救护前必须先脱离电源，避免施救者一同触电。');
 SET @q1 = LAST_INSERT_ID();
 INSERT INTO t_option (question_id, option_text, is_right, sort_no) VALUES
 (@q1, '直接用手把人拉开', 0, 1),
@@ -221,7 +276,7 @@ INSERT INTO t_option (question_id, option_text, is_right, sort_no) VALUES
 (@q1, '泼水降温', 0, 4);
 
 INSERT INTO t_question (category_id, qu_type, content, analysis) VALUES
-(2, 3, '高处作业时应当系好安全带，并做到高挂低用。', '安全带高挂低用可以减少坠落冲击距离。');
+(5, 3, '高处作业时应当系好安全带，并做到高挂低用。', '安全带高挂低用可以减少坠落冲击距离。');
 SET @q2 = LAST_INSERT_ID();
 INSERT INTO t_option (question_id, option_text, is_right, sort_no) VALUES
 (@q2, '正确', 1, 1),

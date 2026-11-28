@@ -33,7 +33,8 @@ public final class ExamDtos {
 
     public record ExamRow(Long id, Long paperId, String paperTitle, String title, LocalDateTime startAt,
                           LocalDateTime endAt, Integer durationMinutes, Integer passScore, Integer maxAttempts,
-                          Integer published, Integer questionCount, Integer totalScore, Integer dailyFlag) {
+                          Integer published, Integer questionCount, Integer totalScore, Integer dailyFlag,
+                          Integer weeklyFlag) {
     }
 
     @Data
@@ -46,6 +47,8 @@ public final class ExamDtos {
     @Data
     public static class SubmitRequest {
         private List<AnswerItem> answers;
+        /** 答题过程中离开页面的次数（防作弊） */
+        private Integer switchCount;
     }
 
     public record ExamPaperItem(Long questionId, Integer quType, String content, Integer score,
@@ -61,7 +64,8 @@ public final class ExamDtos {
     public record RecordRow(Long id, Long examId, String examTitle, Long userId, String userName,
                             Integer attemptNo, Integer status, Integer score, Integer totalScore,
                             Integer correctCount, Integer totalCount, Integer passScore,
-                            LocalDateTime startedAt, LocalDateTime submittedAt, Integer costSeconds) {
+                            LocalDateTime startedAt, LocalDateTime submittedAt, Integer costSeconds,
+                            Integer switchCount) {
     }
 
     public record AnswerDetail(Long questionId, Integer quType, String content, String myAnswer,

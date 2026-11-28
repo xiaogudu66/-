@@ -22,6 +22,18 @@ Page({
     participation: null,
     examRecords: [],
     examRecordsTitle: '',
+    examRecordsExamId: null,
+    // 规则配置
+    configs: [],
+    weeklyConfigs: [],
+    weeklyTotal: 0,
+    // 公告
+    notices: [],
+    noticeTitle: '',
+    noticeContent: '',
+    // 日志
+    logs: [],
+    logKeyword: '',
     // 账号
     users: [],
     userKeyword: '',
@@ -30,6 +42,7 @@ Page({
     categories: [],
     questionKeyword: '',
     selectedCategoryIndex: -1,
+    filterCategoryId: null,
     fileName: '',
     importing: false
   },
@@ -48,6 +61,9 @@ Page({
       tabs.push({ key: 'users', name: '账号' });
       tabs.push({ key: 'questions', name: '题库' });
       tabs.push({ key: 'exams', name: '考试' });
+      tabs.push({ key: 'rules', name: '规则' });
+      tabs.push({ key: 'notices', name: '公告' });
+      tabs.push({ key: 'logs', name: '日志' });
     }
     let tab = options.tab || 'report';
     if (!tabs.some(t => t.key === tab)) tab = 'report';
@@ -80,6 +96,9 @@ Page({
     if (tab === 'users') this.loadUsers();
     if (tab === 'questions') this.loadQuestions();
     if (tab === 'exams') this.loadExamAdmin();
+    if (tab === 'rules') this.loadRules();
+    if (tab === 'notices') this.loadNotices();
+    if (tab === 'logs') this.loadLogs();
   },
 
   /* ---------------- 答题情况 ---------------- */
@@ -135,12 +154,12 @@ Page({
           : '进行中',
         timeText: api.fmtTime(item.submittedAt)
       }));
-      this.setData({ examRecords: rows, examRecordsTitle: title });
+      this.setData({ examRecords: rows, examRecordsTitle: title, examRecordsExamId: id });
     }).catch(err => api.toast(err.message));
   },
 
   closeExamRecords() {
-    this.setData({ examRecords: [], examRecordsTitle: '' });
+    this.setData({ examRecords: [], examRecordsTitle: '', examRecordsExamId: null });
   },
 
   openRecord(e) {
@@ -184,6 +203,54 @@ Page({
           this.loadUsers();
         }).catch(err => api.toast(err.message));
       }
+    });
+  },
+
+  chooseUserFile() {
+    wx.chooseMessageFile({
+      count: 1,
+      type: 'file',
+      success: res => {
+        const file = res.tempFiles[0];
+        const name = (file.name || '').toLowerCase();
+        if (!name.endsWith('.xlsx') && !name.endsWith('.xls')) {
+          api.toast('仅支持 Excel（.xlsx/.xls）文件');
+          return;
+        }
+        this.uploadUserFile(file);
+      }
+    });
+  },
+
+  uploadUserFile(file) {
+    wx.showLoading({ title: '导入中' });
+    wx.uploadFile({
+      url: config.baseUrl + '/api/v1/super/users/import',
+      filePath: file.path,
+      name: 'file',
+      header: { Authorization: 'Bearer ' + api.getToken() },
+      success: res => {
+        try {
+          const body = JSON.parse(res.data);
+          if (body.code !== 0) {
+            api.toast(body.message || '导入失败');
+            return;
+          }
+          const data = body.data || {};
+          const errors = (data.errors || []).slice(0, 3).join('；');
+          wx.showModal({
+            title: '导入完成',
+            content: '共 ' + (data.total || 0) + ' 条，成功 ' + (data.success || 0) + ' 条，失败 '
+              + (data.failed || 0) + ' 条' + (errors ? '\n' + errors : ''),
+            showCancel: false
+          });
+          this.loadUsers();
+        } catch (e) {
+          api.toast('响应解析失败');
+        }
+      },
+      fail: () => api.toast('上传失败'),
+      complete: () => wx.hideLoading()
     });
   },
 
@@ -232,8 +299,14 @@ Page({
 
   loadQuestions() {
     this.setData({ loading: true });
-    const kw = this.data.questionKeyword ? '&keyword=' + encodeURIComponent(this.data.questionKeyword) : '';
-    api.request('/api/v1/super/questions?page=1&size=50' + kw).then(res => {
+    let query = '/api/v1/super/questions?page=1&size=50';
+    if (this.data.questionKeyword) {
+      query += '&keyword=' + encodeURIComponent(this.data.questionKeyword);
+    }
+    if (this.data.filterCategoryId) {
+      query += '&categoryId=' + this.data.filterCategoryId;
+    }
+    api.request(query).then(res => {
       const rows = ((res && res.records) || []).map(q => Object.assign({}, q, {
         typeText: quTypeText(q.quType),
         optionCount: (q.options || []).length
@@ -241,9 +314,86 @@ Page({
       this.setData({ questions: rows });
     }).catch(err => api.toast(err.message));
     api.request('/api/v1/super/categories').then(list => {
-      this.setData({ categories: list || [] });
+      const categories = list || [];
+      if (this.data.filterCategoryId && !categories.some(c => c.id === this.data.filterCategoryId)) {
+        this.setData({ filterCategoryId: null });
+      }
+      this.setData({ categories: categories });
     }).catch(() => {}).then(() => {
       this.setData({ loading: false });
+    });
+  },
+
+  filterCategory(e) {
+    const id = Number(e.currentTarget.dataset.id);
+    this.setData({ filterCategoryId: this.data.filterCategoryId === id ? null : id });
+    this.loadQuestions();
+  },
+
+  addCategory() {
+    wx.showModal({
+      title: '新增题库分类',
+      editable: true,
+      placeholderText: '请输入分类名称，如：高压作业证题库',
+      success: res => {
+        if (!res.confirm) return;
+        const name = (res.content || '').trim();
+        if (!name) {
+          api.toast('请填写分类名称');
+          return;
+        }
+        const sortNo = this.data.categories.length + 1;
+        api.request('/api/v1/super/categories', {
+          method: 'POST',
+          data: { categoryName: name, sortNo: sortNo, remark: '' }
+        }).then(() => {
+          api.toast('已新增分类', 'success');
+          this.loadQuestions();
+        }).catch(err => api.toast(err.message));
+      }
+    });
+  },
+
+  editCategory(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const category = this.data.categories[index];
+    if (!category) return;
+    wx.showModal({
+      title: '修改分类名称',
+      editable: true,
+      placeholderText: category.categoryName,
+      content: category.categoryName,
+      success: res => {
+        if (!res.confirm) return;
+        const name = (res.content || '').trim();
+        if (!name) {
+          api.toast('请填写分类名称');
+          return;
+        }
+        api.request('/api/v1/super/categories/' + category.id, {
+          method: 'PUT',
+          data: { categoryName: name, sortNo: category.sortNo || 0, remark: category.remark || '' }
+        }).then(() => {
+          api.toast('已保存', 'success');
+          this.loadQuestions();
+        }).catch(err => api.toast(err.message));
+      }
+    });
+  },
+
+  deleteCategory(e) {
+    const id = e.currentTarget.dataset.id;
+    wx.showModal({
+      title: '删除题库分类',
+      content: '分类下若还有题目将无法删除，确定删除该分类吗？',
+      success: res => {
+        if (!res.confirm) return;
+        api.request('/api/v1/super/categories/' + id, { method: 'DELETE' }).then(() => {
+          api.toast('已删除', 'success');
+          if (this.data.filterCategoryId === id) this.setData({ filterCategoryId: null });
+          this.loadQuestions();
+        }).catch(err => api.toast(err.message));
+      }
     });
   },
 
@@ -262,7 +412,7 @@ Page({
       type: 'file',
       success: res => {
         const file = res.tempFiles[0];
-        const name = file.name.toLowerCase();
+        const name = String(file.name || file.path || '').toLowerCase();
         if (!name.endsWith('.pdf') && !name.endsWith('.docx')) {
           api.toast('仅支持 PDF 或 Word（.docx）文件');
           return;
@@ -274,7 +424,7 @@ Page({
 
   uploadFile(file, categoryId) {
     if (this.data.importing) return;
-    this.setData({ importing: true, fileName: file.name });
+    this.setData({ importing: true, fileName: file.name || '已选择文件' });
     wx.uploadFile({
       url: config.baseUrl + '/api/v1/super/questions/import-file',
       filePath: file.path,
@@ -289,7 +439,12 @@ Page({
             this.setData({ fileName: '', selectedCategoryIndex: -1 });
             this.loadQuestions();
           } else {
-            api.toast(body.message || '导入失败');
+            wx.showModal({
+              title: '导入失败',
+              content: body.message || '文件解析失败',
+              showCancel: false,
+              confirmText: '知道了'
+            });
           }
         } catch (e) {
           api.toast('响应解析失败');
@@ -355,6 +510,197 @@ Page({
           this.loadExamAdmin();
         }).catch(err => api.toast(err.message));
       }
+    });
+  },
+
+  /* ---------------- 规则配置 ---------------- */
+  loadRules() {
+    this.setData({ loading: true });
+    api.request('/api/v1/super/config').then(list => {
+      this.setData({ configs: list || [] });
+    }).catch(err => api.toast(err.message));
+    api.request('/api/v1/super/weekly-config').then(list => {
+      const weekly = list || [];
+      this.setData({
+        weeklyConfigs: weekly,
+        weeklyTotal: weekly.reduce((sum, item) => sum + (Number(item.questionCount) || 0), 0)
+      });
+    }).catch(err => api.toast(err.message)).then(() => {
+      this.setData({ loading: false });
+    });
+  },
+
+  onConfigInput(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const configs = this.data.configs;
+    if (!configs[index]) return;
+    configs[index].value = e.detail.value;
+    this.setData({ configs: configs });
+  },
+
+  onConfigSwitch(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const configs = this.data.configs;
+    if (!configs[index]) return;
+    configs[index].value = e.detail.value ? 'true' : 'false';
+    this.setData({ configs: configs });
+  },
+
+  saveConfig() {
+    const values = {};
+    this.data.configs.forEach(item => {
+      values[item.key] = item.value;
+    });
+    api.request('/api/v1/super/config', { method: 'PUT', data: { values: values } }).then(() => {
+      api.toast('规则已保存', 'success');
+      this.loadRules();
+    }).catch(err => api.toast(err.message));
+  },
+
+  onWeeklyInput(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const weekly = this.data.weeklyConfigs;
+    if (!weekly[index]) return;
+    weekly[index].questionCount = Number(e.detail.value) || 0;
+    const total = weekly.reduce((sum, item) => sum + (Number(item.questionCount) || 0), 0);
+    this.setData({ weeklyConfigs: weekly, weeklyTotal: total });
+  },
+
+  saveWeekly() {
+    const items = this.data.weeklyConfigs.map(item => ({
+      categoryId: item.categoryId,
+      questionCount: Number(item.questionCount) || 0
+    }));
+    api.request('/api/v1/super/weekly-config', { method: 'PUT', data: { items: items } }).then(() => {
+      api.toast('组卷配置已保存', 'success');
+    }).catch(err => api.toast(err.message));
+  },
+
+  generateWeekly() {
+    wx.showModal({
+      title: '生成周考',
+      content: '将按当前组卷配置立即生成今日周考，确定继续吗？',
+      success: res => {
+        if (!res.confirm) return;
+        api.request('/api/v1/super/weekly-exam/generate', { method: 'POST' }).then(result => {
+          api.toast((result && result.message) || '已生成', 'success');
+          this.loadExamAdmin();
+        }).catch(err => api.toast(err.message));
+      }
+    });
+  },
+
+  /* ---------------- 通知公告 ---------------- */
+
+  onNoticeTitle(e) {
+    this.setData({ noticeTitle: e.detail.value });
+  },
+
+  onNoticeContent(e) {
+    this.setData({ noticeContent: e.detail.value });
+  },
+
+  loadNotices() {
+    this.setData({ loading: true });
+    api.request('/api/v1/super/notices?page=1&size=50').then(res => {
+      this.setData({ notices: (res && res.records) || [] });
+    }).catch(err => api.toast(err.message)).then(() => {
+      this.setData({ loading: false });
+    });
+  },
+
+  publishNotice() {
+    const title = (this.data.noticeTitle || '').trim();
+    const content = (this.data.noticeContent || '').trim();
+    if (!title || !content) {
+      api.toast('请填写公告标题和内容');
+      return;
+    }
+    api.request('/api/v1/super/notices', {
+      method: 'POST',
+      data: { title: title, content: content, status: 1 }
+    }).then(() => {
+      api.toast('已发布', 'success');
+      this.setData({ noticeTitle: '', noticeContent: '' });
+      this.loadNotices();
+    }).catch(err => api.toast(err.message));
+  },
+
+  toggleNotice(e) {
+    const id = e.currentTarget.dataset.id;
+    const next = Number(e.currentTarget.dataset.status) === 1 ? 0 : 1;
+    api.request('/api/v1/super/notices/' + id + '/publish?status=' + next, { method: 'POST' }).then(() => {
+      api.toast('已更新', 'success');
+      this.loadNotices();
+    }).catch(err => api.toast(err.message));
+  },
+
+  deleteNotice(e) {
+    const id = e.currentTarget.dataset.id;
+    wx.showModal({
+      title: '删除公告',
+      content: '确定删除该公告吗？',
+      success: res => {
+        if (!res.confirm) return;
+        api.request('/api/v1/super/notices/' + id, { method: 'DELETE' }).then(() => {
+          api.toast('已删除', 'success');
+          this.loadNotices();
+        }).catch(err => api.toast(err.message));
+      }
+    });
+  },
+
+  /* ---------------- 操作日志 ---------------- */
+
+  onLogKeyword(e) {
+    this.setData({ logKeyword: e.detail.value });
+  },
+
+  loadLogs() {
+    this.setData({ loading: true });
+    const kw = this.data.logKeyword ? '&keyword=' + encodeURIComponent(this.data.logKeyword) : '';
+    api.request('/api/v1/super/logs?page=1&size=100' + kw).then(res => {
+      this.setData({ logs: (res && res.records) || [] });
+    }).catch(err => api.toast(err.message)).then(() => {
+      this.setData({ loading: false });
+    });
+  },
+
+  /* ---------------- 报表导出 ---------------- */
+
+  exportParticipation(e) {
+    const id = e.currentTarget.dataset.id;
+    this.downloadFile('/api/v1/admin/export/daily-participation/' + id);
+  },
+
+  exportExamRecords() {
+    const id = this.data.examRecordsExamId;
+    if (!id) {
+      api.toast('请先查看成绩');
+      return;
+    }
+    this.downloadFile('/api/v1/admin/export/exam-records/' + id);
+  },
+
+  downloadFile(path) {
+    wx.showLoading({ title: '导出中' });
+    wx.downloadFile({
+      url: config.baseUrl + path,
+      header: { Authorization: 'Bearer ' + api.getToken() },
+      success: res => {
+        if (res.statusCode !== 200) {
+          api.toast('导出失败');
+          return;
+        }
+        wx.openDocument({
+          filePath: res.tempFilePath,
+          fileType: 'xlsx',
+          showMenu: true,
+          fail: () => api.toast('文件已下载，请用其他应用打开')
+        });
+      },
+      fail: err => api.toast('下载失败：' + ((err && err.errMsg) || '')),
+      complete: () => wx.hideLoading()
     });
   }
 });

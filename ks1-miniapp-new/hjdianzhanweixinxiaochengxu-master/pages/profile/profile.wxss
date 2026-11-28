@@ -1,0 +1,147 @@
+.profile-card {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    margin: 8rpx 0 28rpx;
+    padding: 36rpx 32rpx;
+    border-radius: 28rpx;
+    background: linear-gradient(135deg, #4f6bed, #7b8ff7);
+    color: #ffffff;
+    box-shadow: 0 12rpx 32rpx rgba(79, 107, 237, 0.22);
+}
+
+.avatar {
+    flex: none;
+    width: 104rpx;
+    height: 104rpx;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.24);
+    font-size: 30rpx;
+    font-weight: 700;
+    line-height: 104rpx;
+    text-align: center;
+    overflow: hidden;
+}
+
+.profile-copy {
+    display: flex;
+    flex-direction: column;
+    margin-left: 28rpx;
+}
+
+.profile-name {
+    font-size: 38rpx;
+    font-weight: 700;
+}
+
+.profile-desc {
+    margin-top: 10rpx;
+    font-size: 24rpx;
+    opacity: 0.88;
+}
+
+.block-title {
+    font-size: 30rpx;
+    font-weight: 700;
+}
+
+.block-desc {
+    display: block;
+    margin-top: 10rpx;
+    color: #8a92a6;
+    font-size: 24rpx;
+}
+
+.nickname-row {
+    display: flex;
+    align-items: center;
+    margin-top: 24rpx;
+}
+
+.nickname-input {
+    flex: 1;
+    height: 76rpx;
+    padding: 0 24rpx;
+    border-radius: 16rpx;
+    background: #f5f7fb;
+    font-size: 28rpx;
+}
+
+.save-button {
+    flex: none;
+    margin: 0 0 0 20rpx;
+    padding: 0 28rpx;
+    height: 72rpx;
+    line-height: 72rpx;
+    background: #4f6bed;
+    color: #ffffff;
+    font-size: 26rpx;
+}
+
+.stat-grid {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 24rpx;
+}
+
+.stat-cell {
+    width: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16rpx 0 24rpx;
+}
+
+.stat-value {
+    font-size: 38rpx;
+    font-weight: 700;
+    color: #4f6bed;
+}
+
+.stat-label {
+    margin-top: 8rpx;
+    color: #8a92a6;
+    font-size: 24rpx;
+}
+
+.inline-stat {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12rpx;
+}
+
+.menu-card {
+    padding: 8rpx 32rpx;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 96rpx;
+    border-bottom: 2rpx solid #f0f2f6;
+}
+
+.menu-card .menu-item:last-child {
+    border-bottom: none;
+}
+
+.menu-text {
+    font-size: 28rpx;
+}
+
+.menu-text-danger {
+    color: #e05b4f;
+}
+
+.menu-arrow {
+    color: #c4cad8;
+    font-size: 36rpx;
+}
+
+.footnote {
+    margin-top: 16rpx;
+    text-align: center;
+    font-size: 22rpx;
+    color: #a0a7b8;
+}
