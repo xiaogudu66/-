@@ -140,6 +140,21 @@ public class DatabaseInitializer {
                         + "PRIMARY KEY (id),"
                         + "UNIQUE KEY uk_weekly_category (category_id)"
                         + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='周考组卷配置'");
+                // 刷题进度：换设备续刷
+                jdbc.execute("CREATE TABLE IF NOT EXISTS t_practice_progress ("
+                        + "id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',"
+                        + "user_id BIGINT NOT NULL COMMENT '用户',"
+                        + "drill_key VARCHAR(128) NOT NULL COMMENT '练习标识',"
+                        + "category_id BIGINT NULL COMMENT '题库分类',"
+                        + "question_ids TEXT NULL COMMENT '题目顺序（逗号分隔）',"
+                        + "answers MEDIUMTEXT NULL COMMENT '作答记录 JSON',"
+                        + "cursor_index INT NOT NULL DEFAULT 0 COMMENT '当前题号',"
+                        + "last_question_id BIGINT NULL COMMENT '最近作答题目',"
+                        + "round INT NOT NULL DEFAULT 1 COMMENT '练习轮次',"
+                        + "updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,"
+                        + "PRIMARY KEY (id),"
+                        + "UNIQUE KEY uk_progress_user_drill (user_id, drill_key)"
+                        + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='刷题进度'");
             } catch (Exception e) {
                 log.warn("自动创建收藏/规则/日志/公告数据表失败：{}", e.getMessage());
             }

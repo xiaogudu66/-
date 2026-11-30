@@ -50,6 +50,20 @@ const remote = {
         });
     },
 
+    // ---------- 刷题进度（换设备续刷） ----------
+    practiceProgress: function (drillKey) {
+        return get('/api/v1/student/practice/progress', { drillKey: drillKey });
+    },
+    practiceProgressList: function () {
+        return get('/api/v1/student/practice/progress/list');
+    },
+    savePracticeProgress: function (data) {
+        return put('/api/v1/student/practice/progress', data);
+    },
+    resetPracticeProgress: function (drillKey) {
+        return del('/api/v1/student/practice/progress?drillKey=' + encodeURIComponent(drillKey));
+    },
+
     // ---------- 每日练习 ----------
     dailyToday: function () {
         return get('/api/v1/student/daily-practice/today');

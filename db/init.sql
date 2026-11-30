@@ -6,6 +6,7 @@ CREATE DATABASE IF NOT EXISTS ks1_exam DEFAULT CHARACTER SET utf8mb4 COLLATE utf
 USE ks1_exam;
 
 DROP TABLE IF EXISTS t_exam_answer;
+DROP TABLE IF EXISTS t_practice_progress;
 DROP TABLE IF EXISTS t_favorite;
 DROP TABLE IF EXISTS t_operation_log;
 DROP TABLE IF EXISTS t_notice;
@@ -219,6 +220,22 @@ CREATE TABLE t_favorite (
     PRIMARY KEY (id),
     UNIQUE KEY uk_favorite_user_question (user_id, question_id)
 ) ENGINE = InnoDB COMMENT ='收藏夹';
+
+-- 刷题进度（按用户 + 练习标识保存，换设备续刷）
+CREATE TABLE t_practice_progress (
+    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    user_id          BIGINT       NOT NULL COMMENT '用户',
+    drill_key        VARCHAR(128) NOT NULL COMMENT '练习标识：topic:分类ID / wrong / favorite / selection:xxx',
+    category_id      BIGINT       NULL COMMENT '题库分类',
+    question_ids     TEXT         NULL COMMENT '本轮题目顺序（逗号分隔）',
+    answers          MEDIUMTEXT   NULL COMMENT '作答记录 JSON',
+    cursor_index     INT          NOT NULL DEFAULT 0 COMMENT '当前题号（从0开始）',
+    last_question_id BIGINT       NULL COMMENT '最近作答题目ID',
+    round            INT          NOT NULL DEFAULT 1 COMMENT '练习轮次',
+    updated_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_progress_user_drill (user_id, drill_key)
+) ENGINE = InnoDB COMMENT ='刷题进度';
 
 -- 规则配置（覆盖 application.yml 默认值）
 CREATE TABLE t_system_config (

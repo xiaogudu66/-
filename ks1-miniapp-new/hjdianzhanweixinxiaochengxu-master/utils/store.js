@@ -1,6 +1,6 @@
 // 数据访问层：成绩、错题、收藏、每日练习、周考、统计，全部来自后端接口。
 // 页面保持同步读取（读内存缓存），进入页面时调用 sync 系列方法异步刷新。
-// 本地只保存两类数据：刷题进度（本轮题目作答状态）和提醒已读标记。
+// 本地保存刷题进度作为离线缓存，同时异步同步到后端（换设备登录可继续刷）。
 
 const api = require('./api');
 const remote = require('./remote');
@@ -635,7 +635,11 @@ function getCategories() {
     return cache.categories;
 }
 
-// ---------- 刷题进度（本地） ----------
+// ---------- 刷题进度（本地缓存 + 后端同步） ----------
+// 进度按「用户 + 练习标识」同步到后端，换设备登录后可拉取同一份进度继续刷。
+const drillMeta = {};
+const drillTimers = {};
+
 function getDrillMap() {
     const map = read(KEY_DRILL, {});
     return map && typeof map === 'object' ? map : {};
@@ -648,6 +652,7 @@ function getDrill(key) {
         answers: answers,
         index: (entry && Number(entry.index)) || 0,
         round: (entry && Number(entry.round)) || 1,
+        lastQuestionId: (entry && Number(entry.lastQuestionId)) || 0,
         updatedAt: (entry && entry.updatedAt) || 0,
     };
 }
@@ -677,13 +682,158 @@ function getDrillSummary(key, questionIds) {
     };
 }
 
-function saveDrillCursor(key, index) {
+function saveDrillEntry(key, entry) {
+    const map = getDrillMap();
+    map[key] = entry;
+    write(KEY_DRILL, map);
+}
+
+// 记录本轮题目顺序、所属分类，供后端保存后换设备恢复同一顺序
+function setDrillMeta(key, meta) {
+    const current = drillMeta[key] || {};
+    const next = {
+        categoryId: meta && meta.categoryId !== undefined ? meta.categoryId : current.categoryId,
+        questionIds: meta && meta.questionIds ? meta.questionIds : current.questionIds,
+        lastQuestionId: meta && meta.lastQuestionId !== undefined ? meta.lastQuestionId : current.lastQuestionId,
+    };
+    drillMeta[key] = next;
+    return next;
+}
+
+function drillMetaOf(key) {
+    return drillMeta[key] || {};
+}
+
+function mergeDrillAnswers(localAnswers, remoteAnswers) {
+    const merged = {};
+    Object.keys(remoteAnswers || {}).forEach(function (id) {
+        merged[id] = remoteAnswers[id];
+    });
+    Object.keys(localAnswers || {}).forEach(function (id) {
+        const mine = localAnswers[id];
+        const theirs = merged[id];
+        if (!theirs || ((mine && mine.at) || 0) >= ((theirs && theirs.at) || 0)) {
+            merged[id] = mine;
+        }
+    });
+    return merged;
+}
+
+/**
+ * 拉取后端进度并与本地合并。
+ * 换设备时本地为空，直接使用后端进度；本机有更新的作答时保留本地并回传。
+ * 返回 { answers, index, round, questionIds, lastQuestionId, fromServer }。
+ */
+function pullDrill(key) {
+    return remote.practiceProgress(key).then(function (view) {
+        const local = getDrill(key);
+        if (!view || !view.drillKey) {
+            if (local.updatedAt > 0) pushDrill(key, { immediate: true });
+            return {
+                drillKey: key,
+                answers: local.answers,
+                index: local.index,
+                round: local.round,
+                questionIds: [],
+                lastQuestionId: 0,
+                fromServer: false,
+            };
+        }
+        const remoteAnswers = view.answers || {};
+        const mergedAnswers = mergeDrillAnswers(local.answers, remoteAnswers);
+        const remoteTime = timestamp(view.updatedAt);
+        const useLocalCursor = local.updatedAt > remoteTime + 1000;
+        const entry = {
+            answers: mergedAnswers,
+            index: useLocalCursor ? local.index : ((view.index || 0) + 0),
+            round: Math.max(local.round || 1, view.round || 1),
+            lastQuestionId: useLocalCursor ? (local.lastQuestionId || 0) : (view.lastQuestionId || 0),
+            updatedAt: Math.max(local.updatedAt || 0, remoteTime),
+        };
+        saveDrillEntry(key, entry);
+        setDrillMeta(key, {
+            categoryId: view.categoryId || undefined,
+            questionIds: view.questionIds && view.questionIds.length > 0 ? view.questionIds : undefined,
+            lastQuestionId: entry.lastQuestionId,
+        });
+        if (useLocalCursor) {
+            // 本机进度更新（可能离线做过题），回传后端
+            pushDrill(key, { immediate: true });
+        }
+        return {
+            drillKey: key,
+            answers: mergedAnswers,
+            index: entry.index,
+            round: entry.round,
+            questionIds: view.questionIds || [],
+            lastQuestionId: entry.lastQuestionId,
+            fromServer: true,
+        };
+    }).catch(function () {
+        const local = getDrill(key);
+        return {
+            drillKey: key,
+            answers: local.answers,
+            index: local.index,
+            round: local.round,
+            questionIds: [],
+            lastQuestionId: 0,
+            fromServer: false,
+        };
+    });
+}
+
+function buildDrillPayload(key) {
+    const entry = getDrill(key);
+    const meta = drillMetaOf(key);
+    const payload = {
+        drillKey: key,
+        answers: entry.answers,
+        index: entry.index,
+        round: entry.round,
+    };
+    if (meta.categoryId) payload.categoryId = meta.categoryId;
+    if (meta.questionIds && meta.questionIds.length > 0) payload.questionIds = meta.questionIds;
+    if (meta.lastQuestionId !== undefined && meta.lastQuestionId !== null) {
+        payload.lastQuestionId = meta.lastQuestionId;
+    }
+    return payload;
+}
+
+/**
+ * 上报进度。默认 500ms 去抖，避免翻页/答题频繁请求；immediate 立即上报。
+ */
+function pushDrill(key, options) {
+    const opts = options || {};
+    if (drillTimers[key]) {
+        clearTimeout(drillTimers[key]);
+        drillTimers[key] = null;
+    }
+    if (!api.getToken()) return Promise.resolve(null);
+    const fire = function () {
+        drillTimers[key] = null;
+        return remote.savePracticeProgress(buildDrillPayload(key)).catch(function () {
+            return null;
+        });
+    };
+    if (opts.immediate) return fire();
+    return new Promise(function (resolve) {
+        drillTimers[key] = setTimeout(function () {
+            fire().then(resolve);
+        }, 500);
+    });
+}
+
+function saveDrillCursor(key, index, questionId) {
     const map = getDrillMap();
     const entry = map[key] || { answers: {}, index: 0, round: 1 };
     entry.index = Math.max(0, Number(index) || 0);
     entry.updatedAt = Date.now();
+    if (questionId) entry.lastQuestionId = questionId;
     map[key] = entry;
     write(KEY_DRILL, map);
+    if (questionId) setDrillMeta(key, { lastQuestionId: questionId });
+    pushDrill(key);
     return entry;
 }
 
@@ -696,6 +846,7 @@ function recordDrillAnswer(key, question, chosen, correct) {
         correct: !!correct,
         at: Date.now(),
     };
+    entry.lastQuestionId = question.questionId || question.id;
     entry.updatedAt = Date.now();
     map[key] = entry;
     write(KEY_DRILL, map);
@@ -703,6 +854,8 @@ function recordDrillAnswer(key, question, chosen, correct) {
     total.answered = (total.answered || 0) + 1;
     total.correct = (total.correct || 0) + (correct ? 1 : 0);
     write(KEY_DRILL_TOTAL, total);
+    setDrillMeta(key, { lastQuestionId: question.questionId || question.id });
+    pushDrill(key);
     return entry;
 }
 
@@ -713,6 +866,7 @@ function clearDrillAnswer(key, questionId) {
     delete entry.answers[questionId];
     entry.updatedAt = Date.now();
     write(KEY_DRILL, map);
+    pushDrill(key);
 }
 
 function resetDrill(key) {
@@ -722,9 +876,12 @@ function resetDrill(key) {
         answers: {},
         index: 0,
         round: (Number(previous.round) || 1) + 1,
+        lastQuestionId: 0,
         updatedAt: Date.now(),
     };
     write(KEY_DRILL, map);
+    setDrillMeta(key, { lastQuestionId: 0 });
+    pushDrill(key, { immediate: true });
     return map[key];
 }
 
@@ -851,6 +1008,9 @@ module.exports = {
     getDrillMap: getDrillMap,
     getDrill: getDrill,
     getDrillSummary: getDrillSummary,
+    setDrillMeta: setDrillMeta,
+    pullDrill: pullDrill,
+    pushDrill: pushDrill,
     saveDrillCursor: saveDrillCursor,
     recordDrillAnswer: recordDrillAnswer,
     clearDrillAnswer: clearDrillAnswer,

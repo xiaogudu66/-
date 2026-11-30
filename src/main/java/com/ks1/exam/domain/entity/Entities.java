@@ -239,6 +239,29 @@ public final class Entities {
         private LocalDateTime createdAt;
     }
 
+    /** 刷题进度（按用户 + 练习标识保存，支持换设备续刷） */
+    @Data
+    @TableName("t_practice_progress")
+    public static class PracticeProgress {
+        @TableId(type = IdType.AUTO)
+        private Long id;
+        private Long userId;
+        /** 练习标识：topic:分类ID / wrong / favorite / selection:xxx */
+        private String drillKey;
+        private Long categoryId;
+        /** 本轮题目顺序（逗号分隔的题目ID） */
+        private String questionIds;
+        /** 作答记录 JSON：{"题目ID":{"chosen":["A"],"correct":true,"at":1700000000000}} */
+        private String answers;
+        /** 当前所在题号（从 0 开始） */
+        private Integer cursorIndex;
+        /** 最近作答题目ID，用于题目集合变化时定位 */
+        private Long lastQuestionId;
+        /** 练习轮次 */
+        private Integer round;
+        private LocalDateTime updatedAt;
+    }
+
     /** 系统规则配置（键值对，覆盖 application.yml 中的默认值） */
     @Data
     @TableName("t_system_config")

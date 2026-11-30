@@ -3,6 +3,43 @@ const adapter = require('../../utils/adapter');
 const remote = require('../../utils/remote');
 const api = require('../../utils/api');
 
+// 按后端保存的顺序重排本轮题目：先按存储顺序，未出现在顺序里的追加在末尾
+function orderBySaved(questions, orderIds) {
+    if (!orderIds || orderIds.length === 0) return questions;
+    const map = {};
+    questions.forEach(function (item) {
+        map[String(item.questionId || item.id)] = item;
+    });
+    const ordered = [];
+    orderIds.forEach(function (id) {
+        const key = String(id);
+        if (map[key]) {
+            ordered.push(map[key]);
+            delete map[key];
+        }
+    });
+    questions.forEach(function (item) {
+        const key = String(item.questionId || item.id);
+        if (map[key]) {
+            ordered.push(map[key]);
+            delete map[key];
+        }
+    });
+    return ordered.length > 0 ? ordered : questions;
+}
+
+// 恢复上次位置：优先最近作答的题目，其次保存的题号
+function resumeIndex(questions, progress) {
+    const lastId = progress && progress.lastQuestionId;
+    if (lastId) {
+        for (let i = 0; i < questions.length; i += 1) {
+            if (String(questions[i].questionId || questions[i].id) === String(lastId)) return i;
+        }
+    }
+    const index = (progress && Number(progress.index)) || 0;
+    return Math.min(Math.max(0, index), Math.max(0, questions.length - 1));
+}
+
 // 逐题练习：题目来自后端题库练习接口，选完即由后端判定并返回标准答案与解析。
 Page({
     data: {
@@ -52,6 +89,15 @@ Page({
         this.loadQuestions(options || {});
     },
 
+    // 切后台或离开页面时立即上报一次，避免去抖中的进度丢失
+    onHide() {
+        if (this.drillKey) store.pushDrill(this.drillKey, { immediate: true });
+    },
+
+    onUnload() {
+        if (this.drillKey) store.pushDrill(this.drillKey, { immediate: true });
+    },
+
     loadQuestions(options) {
         const page = this;
         const mode = this.mode;
@@ -60,6 +106,7 @@ Page({
         let subtitle = '';
         let scopeLabel = '本题库';
         let drillKey = '';
+        let categoryId = null;
 
         if (mode === 'wrong') {
             title = '错题重练';
@@ -94,7 +141,7 @@ Page({
             drillKey = 'selection:' + (selection.source || 'wrong') + ':' + (selection.topic || 'all');
             task = Promise.resolve(questions);
         } else {
-            const categoryId = options.topic || options.categoryId || '';
+            categoryId = options.topic || options.categoryId || null;
             drillKey = 'topic:' + (categoryId || 'all');
             task = remote.startPractice(categoryId || undefined, 999).then(function (rows) {
                 return (rows || []).map(function (item) { return adapter.toPracticeQuestion(item); });
@@ -119,29 +166,42 @@ Page({
                 }
             }
             page.questions = questions;
-            page.questionIds = questions.map(function (q) { return q.id; });
             page.drillKey = drillKey;
-            page.draft = questions.map(function () { return []; });
-            const saved = store.getDrill(drillKey);
-            page.answers = page.questionIds.map(function (id) { return saved.answers[id] || null; });
-            const summary = store.getDrillSummary(drillKey, page.questionIds);
-            page.currentIndex = summary.index;
-            page.round = summary.round;
-
-            wx.setNavigationBarTitle({ title: title });
-            page.setData({
-                title: title,
-                scopeLabel: scopeLabel,
-                subtitle: subtitle,
-                mode: mode,
-                isTopicMode: mode === 'topic',
-                drillKey: drillKey,
-                round: page.round,
-                questionCount: questions.length,
-                favoriteCount: store.getFavoriteList().length,
-                loading: false,
+            // 先记录本轮题目顺序与所属分类，作答/翻页时会同步到后端
+            store.setDrillMeta(drillKey, {
+                questionIds: questions.map(function (item) { return item.questionId || item.id; }),
+                categoryId: categoryId ? Number(categoryId) : null,
             });
-            page.render();
+            // 拉取后端进度：换设备后恢复同一题目顺序、作答记录与上次位置
+            return store.pullDrill(drillKey).then(function (progress) {
+                const ordered = orderBySaved(questions, progress && progress.questionIds);
+                page.questions = ordered;
+                page.questionIds = ordered.map(function (item) { return item.id; });
+                page.draft = ordered.map(function () { return []; });
+                const savedAnswers = (progress && progress.answers) || store.getDrill(drillKey).answers;
+                page.answers = page.questionIds.map(function (id) { return savedAnswers[id] || null; });
+                page.round = (progress && progress.round) || 1;
+                page.currentIndex = resumeIndex(ordered, progress);
+
+                wx.setNavigationBarTitle({ title: title });
+                page.setData({
+                    title: title,
+                    scopeLabel: scopeLabel,
+                    subtitle: subtitle,
+                    mode: mode,
+                    isTopicMode: mode === 'topic',
+                    drillKey: drillKey,
+                    round: page.round,
+                    questionCount: ordered.length,
+                    favoriteCount: store.getFavoriteList().length,
+                    loading: false,
+                });
+                if (progress && !progress.fromServer) {
+                    // 首次刷这个题库，把题目顺序与当前位置落库，换设备才能接着刷
+                    store.pushDrill(drillKey, { immediate: true });
+                }
+                page.render();
+            });
         }).catch(function (error) {
             page.setData({ loading: false });
             api.toast(error.message || '加载题目失败');
@@ -300,7 +360,7 @@ Page({
             question.explanation = result.analysis || '';
             page.answers[index] = { chosen: chosen.slice(), correct: !!result.isCorrect };
             store.recordDrillAnswer(page.drillKey, question, chosen, !!result.isCorrect);
-            store.saveDrillCursor(page.drillKey, index);
+            store.saveDrillCursor(page.drillKey, index, question.questionId || question.id);
             page.committing = false;
             page.render();
             store.syncWrong();
@@ -325,7 +385,8 @@ Page({
     goToIndex(index) {
         if (isNaN(index) || index < 0 || index >= this.questions.length) return;
         this.currentIndex = index;
-        store.saveDrillCursor(this.drillKey, index);
+        const question = this.questions[index];
+        store.saveDrillCursor(this.drillKey, index, question && (question.questionId || question.id));
         this.setData({ cardVisible: false });
         this.render();
     },
